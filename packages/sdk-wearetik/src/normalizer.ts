@@ -4,7 +4,7 @@ import {
   type NormalizerOptions,
   type WeareTikWsEnvelope,
   type WeareTikWsEnvelopeType,
-} from './types';
+} from './types.js';
 
 const ENVELOPE_TYPE_SET = new Set<string>(WEARE_TIK_WS_ENVELOPE_TYPES);
 const IGNORED_LIVE_EVENT_KINDS = new Set<string>(['follow', 'share', 'join', 'room_status']);

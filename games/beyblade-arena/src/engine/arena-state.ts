@@ -1,4 +1,4 @@
-import type { ArenaThemeId, GameInputEvent } from '../../../../packages/sdk-wearetik/src/types';
+import type { ArenaThemeId, GameInputEvent } from '../../../../packages/sdk-wearetik/src/types.js';
 import {
   applyShockwave,
   type BeyEntity,
@@ -8,12 +8,12 @@ import {
   type EliminationEvent,
   type PhysicsConfig,
   stepPhysics,
-} from './physics';
-import { createWaitingQueue } from './queue';
+} from './physics.js';
+import { createWaitingQueue } from './queue.js';
 import {
   type ActiveThemeState,
   createArenaThemeController,
-} from './themes';
+} from './themes.js';
 
 export type RoundPhase = 'idle' | 'battle' | 'sudden_death' | 'victory';
 

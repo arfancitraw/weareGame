@@ -1,4 +1,4 @@
-import type { ArenaPhysicsProfile } from './themes';
+import type { ArenaPhysicsProfile } from './themes.js';
 
 export interface BeyEntity {
   readonly uniqueId: string;

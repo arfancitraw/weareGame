@@ -1,4 +1,4 @@
-import type { ArenaThemeId } from '../../../../packages/sdk-wearetik/src/types';
+import type { ArenaThemeId } from '../../../../packages/sdk-wearetik/src/types.js';
 
 export interface ArenaPhysicsProfile {
   readonly id: ArenaThemeId;

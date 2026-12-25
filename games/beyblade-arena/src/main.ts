@@ -1,20 +1,20 @@
-import type { AudioContextLike } from '../../../packages/game-kit/src/synth-audio';
-import { createWeareTikClient, type WeareTikClient } from '../../../packages/sdk-wearetik/src/client';
+import type { AudioContextLike } from '../../../packages/game-kit/src/synth-audio.js';
+import { createWeareTikClient, type WeareTikClient } from '../../../packages/sdk-wearetik/src/client.js';
 import {
   isLocalWsEndpoint,
   type GameConnectionStatus,
   type GameInputEvent,
   type WebSocketFactory,
-} from '../../../packages/sdk-wearetik/src/types';
-import { createBeySfx } from './audio/bey-sfx';
+} from '../../../packages/sdk-wearetik/src/types.js';
+import { createBeySfx } from './audio/bey-sfx.js';
 import {
   type ArenaHudSnapshot,
   createArenaStateMachine,
-} from './engine/arena-state';
+} from './engine/arena-state.js';
 import {
   type ArenaPoolStats,
   createArenaCanvasRenderer,
-} from './render/arena-canvas';
+} from './render/arena-canvas.js';
 
 const DEFAULT_WS_URL = 'ws://127.0.0.1:8080/ws';
 const MAX_FRAME_DT_SEC = 0.05;
