@@ -540,6 +540,172 @@ describe('BEY-02: Throttler (Dedupe, Like Batching & Spawn Cooldown)', () => {
   });
 });
 
+describe('BEY-02: Native weareTik Wire Format Compatibility', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-12-25T16:00:00.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('normalizes native weareTik envelopes (type="event", ISO timestamp, nested user/payload)', () => {
+    const emitted: GameInputEvent[] = [];
+    const throttler = createEventThrottler((ev) => emitted.push(ev), {
+      likeBatchWindowMs: 300,
+    });
+    const normalizer = createEventNormalizer();
+
+    const frames = [
+      {
+        type: 'snapshot',
+        timestamp: '2026-12-25T16:00:00.000Z',
+        data: { sessionId: 'sess-1', connectionState: 'connected', totals: { events: 0 } },
+      },
+      {
+        type: 'room_status',
+        timestamp: '2026-12-25T16:00:00.100Z',
+        data: { state: 'connected', message: 'Replay stream started' },
+      },
+      {
+        type: 'event',
+        timestamp: '2026-12-25T16:00:00.200Z',
+        data: {
+          eventId: 'evt-002',
+          type: 'chat',
+          sessionId: 'sess-1',
+          timestamp: '2026-12-25T16:00:00.200Z',
+          source: 'replay',
+          user: { userId: 'u101', uniqueId: 'budi_live', nickname: 'Budi' },
+          payload: { comment: '!join lava' },
+        },
+      },
+      {
+        type: 'event',
+        timestamp: '2026-12-25T16:00:00.300Z',
+        data: {
+          eventId: 'evt-003',
+          type: 'like',
+          sessionId: 'sess-1',
+          timestamp: '2026-12-25T16:00:00.300Z',
+          source: 'replay',
+          user: { userId: 'u102', uniqueId: 'sari.gg', nickname: 'Sari' },
+          payload: { likeCount: 15, totalLikeCount: 15 },
+        },
+      },
+      {
+        type: 'event',
+        timestamp: '2026-12-25T16:00:00.400Z',
+        data: {
+          eventId: 'evt-004',
+          type: 'follow',
+          sessionId: 'sess-1',
+          timestamp: '2026-12-25T16:00:00.400Z',
+          source: 'replay',
+          user: { userId: 'u103', uniqueId: 'dika_dev', nickname: 'Dika' },
+          payload: { followCount: 1 },
+        },
+      },
+      {
+        type: 'event',
+        timestamp: '2026-12-25T16:00:00.500Z',
+        data: {
+          eventId: 'evt-005',
+          type: 'gift',
+          sessionId: 'sess-1',
+          timestamp: '2026-12-25T16:00:00.500Z',
+          source: 'replay',
+          user: { userId: 'u104', uniqueId: 'rani_gift', nickname: 'Rani' },
+          payload: {
+            giftId: '5655',
+            giftName: 'Rose',
+            diamondCount: 1,
+            repeatCount: 2,
+            repeatEnd: false,
+          },
+        },
+      },
+      {
+        type: 'event',
+        timestamp: '2026-12-25T16:00:00.600Z',
+        data: {
+          eventId: 'evt-006',
+          type: 'gift',
+          sessionId: 'sess-1',
+          timestamp: '2026-12-25T16:00:00.600Z',
+          source: 'replay',
+          user: { userId: 'u104', uniqueId: 'rani_gift', nickname: 'Rani' },
+          payload: {
+            giftId: '5655',
+            giftName: 'Rose',
+            diamondCount: 1,
+            repeatCount: 5,
+            repeatEnd: true,
+          },
+        },
+      },
+      {
+        type: 'event',
+        timestamp: '2026-12-25T16:00:00.700Z',
+        data: {
+          eventId: 'evt-007',
+          type: 'share',
+          sessionId: 'sess-1',
+          timestamp: '2026-12-25T16:00:00.700Z',
+          source: 'replay',
+          user: { userId: 'u102', uniqueId: 'sari.gg', nickname: 'Sari' },
+          payload: { shareCount: 1 },
+        },
+      },
+    ];
+
+    for (const frame of frames) {
+      for (const ev of normalizer.parseAndNormalize(JSON.stringify(frame))) {
+        throttler.push(ev);
+      }
+    }
+
+    vi.advanceTimersByTime(300);
+    throttler.dispose();
+
+    expect(emitted).toEqual([
+      {
+        kind: 'spawn_player',
+        eventId: 'evt-002',
+        roomId: 'sess-1',
+        timestampMs: Date.parse('2026-12-25T16:00:00.200Z'),
+        uniqueId: 'budi_live',
+        nickname: 'Budi',
+        command: 'join',
+        rawText: '!join lava',
+      },
+      {
+        kind: 'arena_gift',
+        eventId: 'evt-006',
+        roomId: 'sess-1',
+        timestampMs: Date.parse('2026-12-25T16:00:00.600Z'),
+        uniqueId: 'rani_gift',
+        nickname: 'Rani',
+        giftId: 5655,
+        giftName: 'Rose',
+        coinValue: 1,
+        repeatCount: 5,
+        repeatEnd: true,
+      },
+      {
+        kind: 'arena_like_batch',
+        eventId: `like-batch:1:${Date.parse('2026-12-25T16:00:00.300Z')}`,
+        roomId: 'sess-1',
+        timestampMs: Date.parse('2026-12-25T16:00:00.300Z'),
+        likeCount: 15,
+        totalLikes: 15,
+        contributors: ['sari.gg'],
+      },
+    ]);
+  });
+});
+
 describe('BEY-02: Cross-Game Isolation & Zero External URL Guard', () => {
   it('keeps packages/sdk-wearetik/src free of game imports, DOM APIs, and external URLs', () => {
     const srcDir = resolve(process.cwd(), 'packages/sdk-wearetik/src');
