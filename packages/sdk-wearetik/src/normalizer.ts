@@ -7,6 +7,7 @@ import {
 } from './types';
 
 const ENVELOPE_TYPE_SET = new Set<string>(WEARE_TIK_WS_ENVELOPE_TYPES);
+const IGNORED_LIVE_EVENT_KINDS = new Set<string>(['follow', 'share', 'join', 'room_status']);
 
 export interface EventNormalizer {
   parseEnvelope(rawFrame: unknown): WeareTikWsEnvelope | null;
@@ -29,6 +30,20 @@ function asNonEmptyString(value: unknown): string | undefined {
 function asFiniteNumber(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return value;
+  }
+  return undefined;
+}
+
+function asTimestampMs(timestampMsValue: unknown, isoTimestampValue: unknown): number | undefined {
+  const num = asFiniteNumber(timestampMsValue);
+  if (num !== undefined) {
+    return num;
+  }
+  if (typeof isoTimestampValue === 'string' && isoTimestampValue.trim().length > 0) {
+    const parsed = Date.parse(isoTimestampValue);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
   }
   return undefined;
 }
@@ -79,22 +94,16 @@ export function parseWsEnvelope(
     return null;
   }
 
-  const { type, timestampMs, correlationId, data } = candidate;
+  const { type, timestampMs, timestamp, correlationId, data } = candidate;
 
   if (typeof type !== 'string' || !ENVELOPE_TYPE_SET.has(type)) {
     onDrop?.('unknown_envelope_type', candidate);
     return null;
   }
 
-  const validTimestamp = asFiniteNumber(timestampMs);
+  const validTimestamp = asTimestampMs(timestampMs, timestamp);
   if (validTimestamp === undefined) {
     onDrop?.('invalid_timestamp', candidate);
-    return null;
-  }
-
-  const validCorrelationId = asNonEmptyString(correlationId);
-  if (validCorrelationId === undefined) {
-    onDrop?.('missing_correlation_id', candidate);
     return null;
   }
 
@@ -102,6 +111,13 @@ export function parseWsEnvelope(
     onDrop?.('missing_data', candidate);
     return null;
   }
+
+  const dataRecord = isPlainObject(data) ? data : undefined;
+  const validCorrelationId =
+    asNonEmptyString(correlationId) ??
+    asNonEmptyString(dataRecord?.eventId) ??
+    asNonEmptyString(dataRecord?.sessionId) ??
+    `env:${type}:${validTimestamp}`;
 
   return {
     type: type as WeareTikWsEnvelopeType,
@@ -120,7 +136,8 @@ export function normalizeEnvelopeToEvents(
   const defaultRoomId = options.defaultRoomId ?? 'default-room';
   const onDrop = options.onDrop;
 
-  if (envelope.type !== 'event:raw') {
+  // Support both native weareTik ("event") and legacy/internal ("event:raw").
+  if (envelope.type !== 'event' && envelope.type !== 'event:raw') {
     return [];
   }
 
@@ -129,33 +146,56 @@ export function normalizeEnvelopeToEvents(
     return [];
   }
 
-  const payload = envelope.data;
-  const rawKind = asNonEmptyString(payload.type) ?? asNonEmptyString(payload.eventType);
+  const data = envelope.data;
+  const nestedUser = isPlainObject(data.user) ? data.user : undefined;
+  const nestedPayload = isPlainObject(data.payload) ? data.payload : undefined;
+
+  const rawKind =
+    asNonEmptyString(data.type) ??
+    asNonEmptyString(data.eventType) ??
+    asNonEmptyString(data.event);
   if (!rawKind) {
-    onDrop?.('missing_event_kind', payload);
+    onDrop?.('missing_event_kind', data);
     return [];
   }
 
-  const eventId = asNonEmptyString(payload.eventId) ?? envelope.correlationId;
-  const roomId = asNonEmptyString(payload.roomId) ?? defaultRoomId;
-  const timestampMs = asFiniteNumber(payload.timestampMs) ?? envelope.timestampMs;
+  if (IGNORED_LIVE_EVENT_KINDS.has(rawKind)) {
+    return [];
+  }
+
+  const eventId = asNonEmptyString(data.eventId) ?? envelope.correlationId;
+  const roomId =
+    asNonEmptyString(data.roomId) ??
+    asNonEmptyString(data.sessionId) ??
+    defaultRoomId;
+  const timestampMs =
+    asTimestampMs(data.timestampMs, data.timestamp) ?? envelope.timestampMs;
 
   if (rawKind === 'chat') {
-    const uniqueId = asNonEmptyString(payload.uniqueId);
+    const uniqueId =
+      asNonEmptyString(nestedUser?.uniqueId) ?? asNonEmptyString(data.uniqueId);
     const rawText =
-      typeof payload.message === 'string'
-        ? payload.message
-        : typeof payload.text === 'string'
-          ? payload.text
-          : undefined;
+      typeof nestedPayload?.comment === 'string'
+        ? nestedPayload.comment
+        : typeof data.comment === 'string'
+          ? data.comment
+          : typeof data.message === 'string'
+            ? data.message
+            : typeof data.text === 'string'
+              ? data.text
+              : undefined;
 
     if (!uniqueId || rawText === undefined) {
-      onDrop?.('invalid_chat_payload', payload);
+      onDrop?.('invalid_chat_payload', data);
       return [];
     }
 
-    const nickname = asNonEmptyString(payload.nickname) ?? uniqueId;
-    const avatarUrl = asNonEmptyString(payload.avatarUrl);
+    const nickname =
+      asNonEmptyString(nestedUser?.nickname) ??
+      asNonEmptyString(data.nickname) ??
+      uniqueId;
+    const avatarUrl =
+      asNonEmptyString(nestedUser?.avatarUrl) ?? asNonEmptyString(data.avatarUrl);
     const command = extractCommand(rawText, commandPrefix);
 
     return [
@@ -174,17 +214,21 @@ export function normalizeEnvelopeToEvents(
   }
 
   if (rawKind === 'like') {
-    const uniqueId = asNonEmptyString(payload.uniqueId);
-    const likeCount = asFiniteNumber(payload.likeCount);
+    const uniqueId =
+      asNonEmptyString(nestedUser?.uniqueId) ?? asNonEmptyString(data.uniqueId);
+    const likeCount =
+      asFiniteNumber(nestedPayload?.likeCount) ?? asFiniteNumber(data.likeCount);
 
     if (!uniqueId || likeCount === undefined || likeCount <= 0) {
-      onDrop?.('invalid_like_payload', payload);
+      onDrop?.('invalid_like_payload', data);
       return [];
     }
 
     const totalLikes =
-      asFiniteNumber(payload.totalLikes) ??
-      asFiniteNumber(payload.totalLikeCount) ??
+      asFiniteNumber(nestedPayload?.totalLikes) ??
+      asFiniteNumber(nestedPayload?.totalLikeCount) ??
+      asFiniteNumber(data.totalLikes) ??
+      asFiniteNumber(data.totalLikeCount) ??
       likeCount;
 
     return [
@@ -201,13 +245,22 @@ export function normalizeEnvelopeToEvents(
   }
 
   if (rawKind === 'gift') {
-    const uniqueId = asNonEmptyString(payload.uniqueId);
-    const giftId = asGiftId(payload.giftId);
-    const giftName = asNonEmptyString(payload.giftName);
+    const uniqueId =
+      asNonEmptyString(nestedUser?.uniqueId) ?? asNonEmptyString(data.uniqueId);
+    const giftId = asGiftId(nestedPayload?.giftId ?? data.giftId);
+    const giftName =
+      asNonEmptyString(nestedPayload?.giftName) ?? asNonEmptyString(data.giftName);
     const coinValue =
-      asFiniteNumber(payload.coinValue) ?? asFiniteNumber(payload.diamondValue);
-    const repeatCount = asFiniteNumber(payload.repeatCount);
-    const repeatEnd = payload.repeatEnd;
+      asFiniteNumber(nestedPayload?.diamondCount) ??
+      asFiniteNumber(nestedPayload?.coinValue) ??
+      asFiniteNumber(nestedPayload?.diamondValue) ??
+      asFiniteNumber(data.diamondCount) ??
+      asFiniteNumber(data.coinValue) ??
+      asFiniteNumber(data.diamondValue);
+    const repeatCount =
+      asFiniteNumber(nestedPayload?.repeatCount) ?? asFiniteNumber(data.repeatCount);
+    const repeatEnd =
+      nestedPayload?.repeatEnd !== undefined ? nestedPayload.repeatEnd : data.repeatEnd;
 
     if (
       !uniqueId ||
@@ -220,16 +273,19 @@ export function normalizeEnvelopeToEvents(
       repeatCount < 1 ||
       typeof repeatEnd !== 'boolean'
     ) {
-      onDrop?.('invalid_gift_payload', payload);
+      onDrop?.('invalid_gift_payload', data);
       return [];
     }
 
     if (giftStreakMode === 'final_only' && !repeatEnd) {
-      onDrop?.('gift_streak_in_progress', payload);
+      onDrop?.('gift_streak_in_progress', data);
       return [];
     }
 
-    const nickname = asNonEmptyString(payload.nickname) ?? uniqueId;
+    const nickname =
+      asNonEmptyString(nestedUser?.nickname) ??
+      asNonEmptyString(data.nickname) ??
+      uniqueId;
 
     return [
       {
@@ -248,7 +304,7 @@ export function normalizeEnvelopeToEvents(
     ];
   }
 
-  onDrop?.('unsupported_event_kind', payload);
+  onDrop?.('unsupported_event_kind', data);
   return [];
 }
 

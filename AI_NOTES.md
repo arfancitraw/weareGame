@@ -7,9 +7,15 @@
 - `BEY-01` (Assets & Manifest Contract): `Implemented (Merged to main via PR #2)` — Gate 1 (Assets First)
 - `BEY-02` (SDK Client & Throttler): `Implemented (Merged to main via PR #4)` — Gate 2 (Shared SDK & Throttling)
 - `BEY-03` (Physics, Queue & Arena Themes): `Implemented (Merged to main via PR #6)` — Gate 3 (Core Simulation & State Machine)
-- `BEY-04` (Browser Source HUD & Soak Test): `Verified (Implemented on feature/bey-04)` — Gate 4 (Browser Source HUD & Soak Replay)
+- `BEY-04` (Browser Source HUD & Soak Test): `Implemented (Merged to main via PR #8, tagged games-bey-v0.1.0)` — Gate 4 (Browser Source HUD & Soak Replay)
 
 ## Verification Log
+- `fix/wearetik-wire-compat` (Native `weareTik` wire compatibility):
+  - `node scripts/replay-mock-ws.mjs --dry-run --burst-likes 150 --like-step 30 --gift-combo`: PASS (`28` frames, native `weareTik` `type: "event"` format)
+  - `npm run typecheck`: PASS (`tsc --noEmit`)
+  - `npm run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
+  - `npm run build`: PASS (`tsc -p tsconfig.build.json`)
+  - `npm test`: PASS (`vitest run` — 4 test files, 36/36 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5)
 - `feature/bey-01` (Issue #1 — `BEY-01`, merged via PR #2):
   - `npm run typecheck`: PASS (`tsc --noEmit`)
   - `npm run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)

@@ -165,6 +165,10 @@ export function validateGameManifest(manifest: GameManifest): string[] {
 }
 
 export const WEARE_TIK_WS_ENVELOPE_TYPES = [
+  'event',
+  'room_status',
+  'snapshot',
+  'bridge:stream_deck',
   'event:raw',
   'overlay:alert',
   'overlay:goal_update',
@@ -175,6 +179,22 @@ export const WEARE_TIK_WS_ENVELOPE_TYPES = [
 ] as const;
 
 export type WeareTikWsEnvelopeType = (typeof WEARE_TIK_WS_ENVELOPE_TYPES)[number];
+
+export interface WeareTikLiveUser {
+  readonly userId: string;
+  readonly uniqueId: string;
+  readonly nickname: string;
+}
+
+export interface WeareTikLiveEvent<TPayload = Record<string, unknown>> {
+  readonly eventId: string;
+  readonly type: 'chat' | 'like' | 'follow' | 'share' | 'gift' | 'join' | 'room_status';
+  readonly sessionId: string;
+  readonly timestamp: string;
+  readonly source: 'replay' | 'mock' | 'tiktok-live' | 'simulate';
+  readonly user?: WeareTikLiveUser;
+  readonly payload: TPayload;
+}
 
 export interface WeareTikWsEnvelope<T = unknown> {
   readonly type: WeareTikWsEnvelopeType;
