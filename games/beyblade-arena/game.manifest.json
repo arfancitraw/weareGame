@@ -1,0 +1,23 @@
+{
+  "id": "beyblade-arena",
+  "name": "Beyblade Arena",
+  "version": "0.1.0",
+  "wsEndpointDefault": "ws://127.0.0.1:8080/ws",
+  "limits": {
+    "maxActiveEntities": 16,
+    "likeBatchWindowMs": 300,
+    "maxQueuedPlayers": 128,
+    "targetFps": 60
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080,
+    "mode": "browser-source"
+  },
+  "themes": ["default", "ice", "lava", "gravity", "storm"],
+  "defaultTheme": "default",
+  "assets": {
+    "policyTier": "tier-1-procedural",
+    "externalAssets": []
+  }
+}
