@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beyblade Arena — Browser Source</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      #stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #arena-canvas {
+        width: 100%;
+        height: 100%;
+        max-width: 1920px;
+        max-height: 1080px;
+        aspect-ratio: 16 / 9;
+        display: block;
+      }
+
+      #fallback-status {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #f8fafc;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="arena-canvas" width="1920" height="1080" aria-label="Beyblade Arena"></canvas>
+      <div id="fallback-status" role="status"></div>
+    </main>
+    <script type="module">
+      const statusEl = document.getElementById('fallback-status');
+      import('../../../dist/games/beyblade-arena/src/main.js').catch(() => {
+        if (statusEl) {
+          statusEl.textContent = 'Run npm run build to compile dist/games/beyblade-arena/src/main.js';
+          statusEl.style.display = 'block';
+        }
+      });
+    </script>
+  </body>
+</html>
