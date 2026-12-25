@@ -163,3 +163,124 @@ export function validateGameManifest(manifest: GameManifest): string[] {
 
   return errors;
 }
+
+export const WEARE_TIK_WS_ENVELOPE_TYPES = [
+  'event:raw',
+  'overlay:alert',
+  'overlay:goal_update',
+  'overlay:counter_update',
+  'overlay:widget_state',
+  'queue:status',
+  'system:health',
+] as const;
+
+export type WeareTikWsEnvelopeType = (typeof WEARE_TIK_WS_ENVELOPE_TYPES)[number];
+
+export interface WeareTikWsEnvelope<T = unknown> {
+  readonly type: WeareTikWsEnvelopeType;
+  readonly timestampMs: number;
+  readonly correlationId: string;
+  readonly data: T;
+}
+
+export type GameConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
+
+export type GameInputEvent =
+  | {
+      readonly kind: 'spawn_player';
+      readonly eventId: string;
+      readonly roomId: string;
+      readonly timestampMs: number;
+      readonly uniqueId: string;
+      readonly nickname: string;
+      readonly avatarUrl?: string;
+      readonly command?: string;
+      readonly rawText: string;
+    }
+  | {
+      readonly kind: 'arena_like_batch';
+      readonly eventId: string;
+      readonly roomId: string;
+      readonly timestampMs: number;
+      readonly likeCount: number;
+      readonly totalLikes: number;
+      readonly contributors: readonly string[];
+    }
+  | {
+      readonly kind: 'arena_gift';
+      readonly eventId: string;
+      readonly roomId: string;
+      readonly timestampMs: number;
+      readonly uniqueId: string;
+      readonly nickname: string;
+      readonly giftId: number;
+      readonly giftName: string;
+      readonly coinValue: number;
+      readonly repeatCount: number;
+      readonly repeatEnd: boolean;
+    }
+  | {
+      readonly kind: 'connection_state';
+      readonly eventId: string;
+      readonly timestampMs: number;
+      readonly status: GameConnectionStatus;
+      readonly reason?: string;
+    };
+
+export type GiftStreakMode = 'final_only' | 'every_tick';
+
+export interface RawLikeSignal {
+  readonly kind: 'raw_like';
+  readonly eventId: string;
+  readonly roomId: string;
+  readonly timestampMs: number;
+  readonly uniqueId: string;
+  readonly likeCount: number;
+  readonly totalLikes: number;
+}
+
+export type NormalizedTrafficEvent = GameInputEvent | RawLikeSignal;
+
+export interface WebSocketLike {
+  readonly readyState: number;
+  onopen: ((event: unknown) => void) | null;
+  onmessage: ((event: { readonly data: unknown }) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+  onclose: ((event: { readonly code?: number; readonly reason?: string }) => void) | null;
+  close(code?: number, reason?: string): void;
+}
+
+export type WebSocketFactory = (url: string) => WebSocketLike;
+
+export interface NormalizerOptions {
+  readonly giftStreakMode?: GiftStreakMode;
+  readonly commandPrefix?: string;
+  readonly defaultRoomId?: string;
+  readonly onDrop?: (reason: string, payload?: unknown) => void;
+}
+
+export interface ThrottlerOptions {
+  readonly likeBatchWindowMs?: number;
+  readonly chatSpawnCooldownMs?: number;
+  readonly maxSeenIds?: number;
+  readonly dedupeTtlMs?: number;
+  readonly maxCooldownEntries?: number;
+  readonly nowMs?: () => number;
+}
+
+export interface WeareTikClientOptions {
+  readonly url?: string;
+  readonly allowNonLocalUrl?: boolean;
+  readonly webSocketFactory?: WebSocketFactory;
+  readonly initialReconnectMs?: number;
+  readonly maxReconnectMs?: number;
+  readonly backoffFactor?: number;
+  readonly jitterRatio?: number;
+  readonly maxRetries?: number;
+  readonly random?: () => number;
+  readonly nowMs?: () => number;
+  readonly normalizer?: NormalizerOptions;
+  readonly throttler?: ThrottlerOptions;
+  readonly onEvent?: (event: GameInputEvent) => void;
+  readonly onDrop?: (reason: string, payload?: unknown) => void;
+}
