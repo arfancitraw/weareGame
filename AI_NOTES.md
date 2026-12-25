@@ -6,8 +6,8 @@
 ## Issue Status
 - `BEY-01` (Assets & Manifest Contract): `Implemented (Merged to main via PR #2)` — Gate 1 (Assets First)
 - `BEY-02` (SDK Client & Throttler): `Implemented (Merged to main via PR #4)` — Gate 2 (Shared SDK & Throttling)
-- `BEY-03` (Physics, Queue & Arena Themes): `Implemented (Verified on feature/bey-03)` — Gate 3 (Core Simulation & State Machine)
-- `BEY-04` (Browser Source HUD & Soak Test): `Planned`
+- `BEY-03` (Physics, Queue & Arena Themes): `Implemented (Merged to main via PR #6)` — Gate 3 (Core Simulation & State Machine)
+- `BEY-04` (Browser Source HUD & Soak Test): `Verified (Implemented on feature/bey-04)` — Gate 4 (Browser Source HUD & Soak Replay)
 
 ## Verification Log
 - `feature/bey-01` (Issue #1 — `BEY-01`, merged via PR #2):
@@ -22,9 +22,16 @@
   - `npm run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm test`: PASS (`vitest run` — 2 test files, 23/23 tests passed: `bey-01-assets.test.ts` 13/13 + `bey-02-sdk-throttler.test.ts` 10/10)
   - Scope locked to `packages/sdk-wearetik/*`, `tests/bey-02-sdk-throttler.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`.
-- `feature/bey-03` (Issue #5 — `BEY-03`):
+- `feature/bey-03` (Issue #5 — `BEY-03`, merged via PR #6):
   - `npm run typecheck`: PASS (`tsc --noEmit`)
   - `npm run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
   - `npm run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm test`: PASS (`vitest run` — 3 test files, 30/30 tests passed: `bey-01-assets.test.ts` 13/13 + `bey-02-sdk-throttler.test.ts` 10/10 + `bey-03-physics-queue.test.ts` 7/7)
   - Scope locked to `games/beyblade-arena/src/engine/*`, `games/beyblade-arena/src/index.ts`, `tests/bey-03-physics-queue.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`.
+- `feature/bey-04` (Issue #7 — `BEY-04`):
+  - `node scripts/replay-mock-ws.mjs --dry-run --burst-likes 25 --repeat 2`: PASS (`94` total frames, zero network dependency)
+  - `npm run typecheck`: PASS (`tsc --noEmit`)
+  - `npm run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
+  - `npm run build`: PASS (`tsc -p tsconfig.build.json`)
+  - `npm test`: PASS (`vitest run` — 4 test files, 35/35 tests passed: `bey-01` 13/13 + `bey-02` 10/10 + `bey-03` 7/7 + `bey-04` 5/5)
+  - Scope locked to `games/beyblade-arena/public/index.html`, `games/beyblade-arena/src/{main.ts,audio/bey-sfx.ts,render/arena-canvas.ts}`, `scripts/replay-mock-ws.mjs`, `tests/bey-04-soak-replay.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`.
