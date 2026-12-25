@@ -2,8 +2,8 @@ import {
   type AudioContextLike,
   createSynthAudioEngine,
   type SynthAudioEngine,
-} from '../../../../packages/game-kit/src/synth-audio';
-import type { ArenaStepOutput } from '../engine/arena-state';
+} from '../../../../packages/game-kit/src/synth-audio.js';
+import type { ArenaStepOutput } from '../engine/arena-state.js';
 
 export interface BeySfxOptions {
   readonly audioContext?: AudioContextLike | null;

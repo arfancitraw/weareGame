@@ -2,11 +2,11 @@ import {
   AvatarCache,
   extractMonogram,
   getUserColorPalette,
-} from '../../../../packages/game-kit/src/avatar-cache';
-import type { GameConnectionStatus } from '../../../../packages/sdk-wearetik/src/types';
-import type { ArenaHudSnapshot, ArenaStepOutput } from '../engine/arena-state';
-import { getArenaTheme, renderArenaBackdrop } from './arena-themes';
-import { renderBeySprite } from './bey-sprite';
+} from '../../../../packages/game-kit/src/avatar-cache.js';
+import type { GameConnectionStatus } from '../../../../packages/sdk-wearetik/src/types.js';
+import type { ArenaHudSnapshot, ArenaStepOutput } from '../engine/arena-state.js';
+import { getArenaTheme, renderArenaBackdrop } from './arena-themes.js';
+import { renderBeySprite } from './bey-sprite.js';
 
 export interface ArenaCanvasOptions {
   readonly maxSparks?: number;

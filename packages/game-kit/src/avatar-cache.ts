@@ -1,4 +1,4 @@
-import type { UserIdentity } from '../../sdk-wearetik/src/types';
+import type { UserIdentity } from '../../sdk-wearetik/src/types.js';
 
 export interface UserColorPalette {
   readonly hue: number;
@@ -80,7 +80,8 @@ export function hashUniqueIdToHue(uniqueId: string): number {
 
 export function getUserColorPalette(uniqueId: string): UserColorPalette {
   const hue = hashUniqueIdToHue(uniqueId);
-  const text = hue >= 42 && hue <= 170 ? '#0F172A' : '#F8FAFC';
+  // Bit Chip backgrounds use palette.dark (L=28%), so light ink preserves contrast across all hues.
+  const text = '#F8FAFC';
 
   return {
     hue,

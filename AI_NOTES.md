@@ -10,6 +10,9 @@
 - `BEY-04` (Browser Source HUD & Soak Test): `Implemented (Merged to main via PR #8, tagged games-bey-v0.1.0)` — Gate 4 (Browser Source HUD & Soak Replay)
 
 ## Verification Log
+- `fix/bey-live-polish` (Live Browser Source verification & polish):
+  - `npm run typecheck && npm run lint && npm run build && npm test`: PASS (4 test files, 36/36 tests passed)
+  - Strict static HTTP + mock native `weareTik` WS server test in browser: PASS (`16/16` requests returned `200 OK`, all 15 module scripts loaded with explicit `.js` extensions, `0` console errors, `#fallback-status` hidden, exact 16:9 circular stadium, crisp `#F8FAFC` monogram contrast across green/lime/yellow Beyblades, `ALIVE 16/16`, `QUEUE 8/100`, `MAGMA CORE` live theme switch).
 - `fix/wearetik-wire-compat` (Native `weareTik` wire compatibility):
   - `node scripts/replay-mock-ws.mjs --dry-run --burst-likes 150 --like-step 30 --gift-combo`: PASS (`28` frames, native `weareTik` `type: "event"` format)
   - `npm run typecheck`: PASS (`tsc --noEmit`)

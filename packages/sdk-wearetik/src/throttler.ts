@@ -3,7 +3,7 @@ import type {
   NormalizedTrafficEvent,
   RawLikeSignal,
   ThrottlerOptions,
-} from './types';
+} from './types.js';
 
 export interface EventThrottlerStats {
   readonly seenCount: number;

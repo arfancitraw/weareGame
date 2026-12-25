@@ -1,5 +1,5 @@
-import { createEventNormalizer } from './normalizer';
-import { createEventThrottler } from './throttler';
+import { createEventNormalizer } from './normalizer.js';
+import { createEventThrottler } from './throttler.js';
 import {
   isLocalWsEndpoint,
   type GameConnectionStatus,
@@ -7,7 +7,7 @@ import {
   type WeareTikClientOptions,
   type WebSocketFactory,
   type WebSocketLike,
-} from './types';
+} from './types.js';
 
 export interface WeareTikClient {
   connect(): void;
