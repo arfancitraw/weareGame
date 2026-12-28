@@ -143,7 +143,7 @@ export function bootstrapMarbleRace(
     audioContext: options.audioContext,
     initialMuted: muted,
     enabled: bgmEnabled,
-    initialVolume: 0.18,
+    initialVolume: 0.42,
   });
 
   const race = createMarbleRaceState({
@@ -350,6 +350,7 @@ export function bootstrapMarbleRace(
       document.removeEventListener('visibilitychange', handleVisibility);
       document.removeEventListener('pointerdown', handleUnlockGesture);
       document.removeEventListener('keydown', handleUnlockGesture);
+      document.removeEventListener('click', handleUnlockGesture);
     }
     if (typeof window !== 'undefined') {
       window.removeEventListener('pagehide', handlePageUnload);
@@ -367,12 +368,16 @@ export function bootstrapMarbleRace(
   }
   if (options.autoStartLoop ?? typeof requestAnimationFrame === 'function') {
     startLoop();
+    if (bgmEnabled && !muted) {
+      bgm.start();
+    }
   }
 
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', handleVisibility);
-    document.addEventListener('pointerdown', handleUnlockGesture, { once: true });
-    document.addEventListener('keydown', handleUnlockGesture, { once: true });
+    document.addEventListener('pointerdown', handleUnlockGesture);
+    document.addEventListener('keydown', handleUnlockGesture);
+    document.addEventListener('click', handleUnlockGesture);
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', handlePageUnload);
