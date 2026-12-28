@@ -8,7 +8,8 @@
 - `BEY-02` (SDK Client & Throttler): `Implemented (Merged to main via PR #4)` — Gate 2 (Shared SDK & Throttling)
 - `BEY-03` (Physics, Queue & Arena Themes): `Implemented (Merged to main via PR #6)` — Gate 3 (Core Simulation & State Machine)
 - `BEY-04` (Browser Source HUD & Soak Test): `Implemented (Merged to main via PR #8, tagged games-bey-v0.1.0)` — Gate 4 (Browser Source HUD & Soak Replay)
-- `MRB-01` (Marble Race Assets & Manifest Contract): `Implemented (feature/mrb-01, Issue #11)` — Gate 1 (Assets First)
+- `MRB-01` (Marble Race Assets & Manifest Contract): `Implemented (Merged to main via PR #12)` — Gate 1 (Assets First)
+- `MRB-02` (Marble Race Course Layouts & 2D Physics): `Implemented (feature/mrb-02, Issue #13)` — Gate 2 (Course Generator & Physics Engine)
 
 ## Verification Log
 - `fix/bey-live-polish` (Live Browser Source verification & polish):
@@ -51,3 +52,9 @@
   - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm.cmd test`: PASS (`vitest run` — 5 test files, 45/45 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9)
   - Scope locked to `games/marble-race/game.manifest.json`, `games/marble-race/src/render/{course-themes,marble-sprite}.ts`, `games/marble-race/src/audio/marble-sfx.ts`, `tests/mrb-01-assets.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero external URLs; Tier-1 procedural compliant.
+- `feature/mrb-02` (Issue #13 — `MRB-02`):
+  - `npm.cmd run typecheck`: PASS (`tsc --noEmit`)
+  - `npm.cmd run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
+  - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
+  - `npm.cmd test`: PASS (`vitest run` — 6 test files, 57/57 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9 + `mrb-02` 12/12)
+  - Scope locked to `games/marble-race/src/engine/{themes,course-layouts,physics}.ts`, `tests/mrb-02-course-physics.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero timers; zero external dependencies.
