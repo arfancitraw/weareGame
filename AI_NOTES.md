@@ -11,7 +11,7 @@
 - `MRB-01` (Marble Race Assets & Manifest Contract): `Implemented (Merged to main via PR #12)` — Gate 1 (Assets First)
 - `MRB-02` (Marble Race Course Layouts & 2D Physics): `Implemented (Merged to main via PR #14)` — Gate 2 (Course Generator & Physics Engine)
 - `MRB-03` (Marble Race State Machine, Queue & Gift Chaos): `Implemented (Merged to main via PR #16)` — Gate 3 (Race State Machine & Live Interactions)
-- `MRB-04` (Marble Race Browser Source HUD & Soak Replay): `Implemented (feature/mrb-04, Issue #17)` — Gate 4 (Browser Source Follow-Camera HUD & Soak Replay)
+- `MRB-04` (Marble Race Browser Source HUD & Soak Replay): `Implemented (Merged to main via PR #18)` — Gate 4 (Browser Source Follow-Camera HUD & Soak Replay)
 
 ## Verification Log
 - `fix/bey-live-polish` (Live Browser Source verification & polish):
@@ -73,3 +73,6 @@
   - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm.cmd test`: PASS (`vitest run` — 8 test files, 72/72 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9 + `mrb-02` 12/12 + `mrb-03` 10/10 + `mrb-04` 5/5)
   - Scope locked to `games/marble-race/public/index.html`, `games/marble-race/src/{main.ts,render/race-canvas.ts}`, `tests/mrb-04-soak-replay.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero external URLs; zero raster assets.
+- `fix/mrb-live-polish` (Live Browser Source visual polish):
+  - Fixed Turbo Meter label contrast (`#F8FAFC` when `fillRatio < 0.52`), clipped finish checkerboard flush to `course.rightWallX`, placed ramp speed pads cleanly above angled ramp surface (`rampY - 46`), and replaced uniform confetti spiral with golden-ratio fan scatter.
+  - `npm.cmd run typecheck && npm.cmd run lint && npm.cmd run build && npm.cmd test`: PASS (8 test files, 72/72 tests passed)
