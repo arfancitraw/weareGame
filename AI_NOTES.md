@@ -9,7 +9,8 @@
 - `BEY-03` (Physics, Queue & Arena Themes): `Implemented (Merged to main via PR #6)` — Gate 3 (Core Simulation & State Machine)
 - `BEY-04` (Browser Source HUD & Soak Test): `Implemented (Merged to main via PR #8, tagged games-bey-v0.1.0)` — Gate 4 (Browser Source HUD & Soak Replay)
 - `MRB-01` (Marble Race Assets & Manifest Contract): `Implemented (Merged to main via PR #12)` — Gate 1 (Assets First)
-- `MRB-02` (Marble Race Course Layouts & 2D Physics): `Implemented (feature/mrb-02, Issue #13)` — Gate 2 (Course Generator & Physics Engine)
+- `MRB-02` (Marble Race Course Layouts & 2D Physics): `Implemented (Merged to main via PR #14)` — Gate 2 (Course Generator & Physics Engine)
+- `MRB-03` (Marble Race State Machine, Queue & Gift Chaos): `Implemented (feature/mrb-03, Issue #15)` — Gate 3 (Race State Machine & Live Interactions)
 
 ## Verification Log
 - `fix/bey-live-polish` (Live Browser Source verification & polish):
@@ -58,3 +59,9 @@
   - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm.cmd test`: PASS (`vitest run` — 6 test files, 57/57 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9 + `mrb-02` 12/12)
   - Scope locked to `games/marble-race/src/engine/{themes,course-layouts,physics}.ts`, `tests/mrb-02-course-physics.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero timers; zero external dependencies.
+- `feature/mrb-03` (Issue #15 — `MRB-03`):
+  - `npm.cmd run typecheck`: PASS (`tsc --noEmit`)
+  - `npm.cmd run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
+  - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
+  - `npm.cmd test`: PASS (`vitest run` — 7 test files, 67/67 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9 + `mrb-02` 12/12 + `mrb-03` 10/10)
+  - Scope locked to `games/marble-race/src/engine/{queue,race-state}.ts`, `games/marble-race/src/index.ts`, `tests/mrb-03-race-state-queue.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero timers; zero external dependencies.
