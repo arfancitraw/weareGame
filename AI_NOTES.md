@@ -10,7 +10,8 @@
 - `BEY-04` (Browser Source HUD & Soak Test): `Implemented (Merged to main via PR #8, tagged games-bey-v0.1.0)` — Gate 4 (Browser Source HUD & Soak Replay)
 - `MRB-01` (Marble Race Assets & Manifest Contract): `Implemented (Merged to main via PR #12)` — Gate 1 (Assets First)
 - `MRB-02` (Marble Race Course Layouts & 2D Physics): `Implemented (Merged to main via PR #14)` — Gate 2 (Course Generator & Physics Engine)
-- `MRB-03` (Marble Race State Machine, Queue & Gift Chaos): `Implemented (feature/mrb-03, Issue #15)` — Gate 3 (Race State Machine & Live Interactions)
+- `MRB-03` (Marble Race State Machine, Queue & Gift Chaos): `Implemented (Merged to main via PR #16)` — Gate 3 (Race State Machine & Live Interactions)
+- `MRB-04` (Marble Race Browser Source HUD & Soak Replay): `Implemented (feature/mrb-04, Issue #17)` — Gate 4 (Browser Source Follow-Camera HUD & Soak Replay)
 
 ## Verification Log
 - `fix/bey-live-polish` (Live Browser Source verification & polish):
@@ -65,3 +66,10 @@
   - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm.cmd test`: PASS (`vitest run` — 7 test files, 67/67 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9 + `mrb-02` 12/12 + `mrb-03` 10/10)
   - Scope locked to `games/marble-race/src/engine/{queue,race-state}.ts`, `games/marble-race/src/index.ts`, `tests/mrb-03-race-state-queue.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero timers; zero external dependencies.
+- `feature/mrb-04` (Issue #17 — `MRB-04`):
+  - `node scripts/replay-mock-ws.mjs --dry-run --burst-likes 150 --like-step 30 --gift-combo`: PASS (`28` frames, zero edits to shared CLI)
+  - `npm.cmd run typecheck`: PASS (`tsc --noEmit`)
+  - `npm.cmd run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
+  - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
+  - `npm.cmd test`: PASS (`vitest run` — 8 test files, 72/72 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9 + `mrb-02` 12/12 + `mrb-03` 10/10 + `mrb-04` 5/5)
+  - Scope locked to `games/marble-race/public/index.html`, `games/marble-race/src/{main.ts,render/race-canvas.ts}`, `tests/mrb-04-soak-replay.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero external URLs; zero raster assets.
