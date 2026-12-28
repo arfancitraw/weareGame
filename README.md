@@ -282,6 +282,6 @@ npm test            # vitest run (9 test files, 80/80 tests)
 
 ## Support This Project
 
-`weareGames` is free and open-source (\$0 / Rp0 default). If it helps your live streams, overlays, or engineering workflow, you can support ongoing development here (similar to Buy Me a Coffee):
+`weareGames` is free and open-source ($0 / Rp0 default). If it helps your live streams, overlays, or engineering workflow, you can support ongoing development here (similar to Buy Me a Coffee):
 
 - **Saweria:** https://saweria.co/arfancitraw
