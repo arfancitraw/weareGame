@@ -214,11 +214,15 @@ export function generateCourseLayout(
         minClearancePx = trackClearance(minClearancePx, RIGHT_WALL_X - x2 - thickness / 2);
 
         const padDir = normalizeDir(0.55, 0.83);
+        const padX = LEFT_WALL_X + 180 + rng() * 110;
+        const padW = 74;
+        const t = (padX + padW * 0.5 - LEFT_WALL_X) / (x2 - LEFT_WALL_X);
+        const rampY = y1 + t * (y2 - y1);
         speedPads.push({
           id: `pad-${padIdx}`,
-          x: LEFT_WALL_X + 180 + rng() * 110,
-          y: y1 + rampDrop * 0.32,
-          width: 74,
+          x: padX,
+          y: rampY - 46,
+          width: padW,
           height: 28,
           dirX: padDir.dirX,
           dirY: padDir.dirY,
@@ -239,11 +243,15 @@ export function generateCourseLayout(
         minClearancePx = trackClearance(minClearancePx, x2 - LEFT_WALL_X - thickness / 2);
 
         const padDir = normalizeDir(-0.55, 0.83);
+        const padX = RIGHT_WALL_X - 254 - rng() * 110;
+        const padW = 74;
+        const t = (padX + padW * 0.5 - RIGHT_WALL_X) / (x2 - RIGHT_WALL_X);
+        const rampY = y1 + t * (y2 - y1);
         speedPads.push({
           id: `pad-${padIdx}`,
-          x: RIGHT_WALL_X - 254 - rng() * 110,
-          y: y1 + rampDrop * 0.32,
-          width: 74,
+          x: padX,
+          y: rampY - 46,
+          width: padW,
           height: 28,
           dirX: padDir.dirX,
           dirY: padDir.dirY,

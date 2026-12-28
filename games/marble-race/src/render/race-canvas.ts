@@ -234,13 +234,14 @@ export function createRaceCanvasRenderer(
     for (let i = 0; i < total; i += 1) {
       const c = confetti[confettiCursor % maxConfetti]!;
       confettiCursor = (confettiCursor + 1) % maxConfetti;
-      const angle = (i / Math.max(1, total)) * Math.PI * 2;
-      const speed = 120 + (i % 7) * 45;
+      const frac = (i * 0.61803398875) % 1;
+      const angle = -Math.PI * 0.92 + frac * Math.PI * 0.84;
+      const speed = 160 + ((i * 73) % 240);
       c.active = true;
-      c.x = x;
-      c.y = y;
+      c.x = x + ((i % 9) - 4) * 28;
+      c.y = y + ((i % 5) - 2) * 10;
       c.vx = Math.cos(angle) * speed;
-      c.vy = Math.sin(angle) * speed - 180;
+      c.vy = Math.sin(angle) * speed - 90;
       c.life = 0;
       c.maxLife = 2.1 + (i % 5) * 0.25;
       c.size = 5 + (i % 4) * 2;
@@ -573,7 +574,7 @@ export function createRaceCanvasRenderer(
     ctx.strokeRect(x0, meterY, innerW, meterH);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#0B1220';
+    ctx.fillStyle = fillRatio >= 0.52 ? '#0B1220' : '#F8FAFC';
     ctx.font = '800 16px system-ui, -apple-system, sans-serif';
     ctx.fillText(
       snapshot.turboSurgeActive ? 'BOOST MAX' : `${Math.round(snapshot.turboMeter)}%`,
@@ -760,13 +761,18 @@ export function createRaceCanvasRenderer(
       ctx.stroke();
     }
 
-    // Finish Checkerboard Line
+    // Finish Checkerboard Line (clipped flush to playable lane bounds)
     const tile = 32;
     const finishCols = Math.ceil((course.rightWallX - course.leftWallX) / tile);
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < finishCols; col += 1) {
+        const tileX = course.leftWallX + col * tile;
+        const tileW = Math.min(tile, course.rightWallX - tileX);
+        if (tileW <= 0) {
+          continue;
+        }
         ctx.fillStyle = (row + col) % 2 === 0 ? theme.finishPrimary : theme.finishSecondary;
-        ctx.fillRect(course.leftWallX + col * tile, course.finishY + row * tile, tile, tile);
+        ctx.fillRect(tileX, course.finishY + row * tile, tileW, tile);
       }
     }
 
