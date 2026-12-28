@@ -1,22 +1,22 @@
 # weareGames — Local-First Interactive TikTok Live Games
 
-`weareGames` adalah monorepo kumpulan **game interaktif berbasis browser (`1920x1080` @ 60 FPS)** untuk **TikTok Live**, dirancang agar berjalan ringan di **OBS Studio** dan **TikTok LIVE Studio** sebagai *Browser Source*.
+`weareGames` is a local-first monorepo of **browser-based interactive games (`1920x1080` landscape & `1080x1920` portrait @ 60 FPS)** for **TikTok Live**, engineered to run cleanly inside **OBS Studio** and **TikTok LIVE Studio** as a *Browser Source*.
 
-Proyek ini dibangun dengan prinsip **local-first**, **zero-cost**, **zero runtime dependencies**, serta **terpisah dari daemon `weareTik`** (`ws://127.0.0.1:8080/ws`) agar loop render 60 FPS tidak pernah menghambat antrean event live (`DEC-001` – `DEC-012`).
+Everything is built around **zero cost**, **zero runtime dependencies**, and **strict separation from the `weareTik` daemon** (`ws://127.0.0.1:8080/ws`) so 60 FPS canvas loops never stall live event queues (`DEC-001` – `DEC-013`).
 
 ---
 
-## Arsitektur Sistem
+## System Architecture
 
 ```mermaid
 flowchart LR
     Live["TikTok Live / Replay CLI\n(scripts/replay-mock-ws.mjs)"]
     Daemon["weareTik Daemon\nws://127.0.0.1:8080/ws"]
     SDK["packages/sdk-wearetik\nNormalizer + LRU Dedupe + Like Batcher"]
-    Kit["packages/game-kit\nAvatarCache + Web Audio Synth"]
+    Kit["packages/game-kit\nAvatarCache + Synth SFX + Lo-Fi BGM"]
     Bey["games/beyblade-arena\nPure TS Engine + Canvas 2D"]
     Mrb["games/marble-race\nPure TS Engine + Follow-Camera Canvas 2D"]
-    OBS["OBS / TikTok LIVE Studio\nBrowser Source (1920x1080 @ 60 FPS)"]
+    OBS["OBS / TikTok LIVE Studio\nBrowser Source (16:9 or 9:16 @ 60 FPS)"]
 
     Live --> Daemon --> SDK
     SDK --> Bey
@@ -29,29 +29,32 @@ flowchart LR
 
 ---
 
-## Teknologi & Prinsip Arsitektur
+## Tech Stack & Architecture Principles
 
-| Lapisan | Teknologi | Detail |
+| Layer | Technology | Details |
 | --- | --- | --- |
-| **Bahasa & Modul** | TypeScript `5.7+` (`ES2022` native ESM) | `strict: true`, `noUncheckedIndexedAccess`, `noImplicitReturns`, import relatif eksplisit `.js` — **tanpa bundler** (tanpa Webpack/Vite). |
-| **Rendering** | HTML5 Canvas 2D | Resolusi native `1920x1080` (responsif di `1280x720`), *hard-capped particle/FX pools*, nol alokasi DOM per event chat/like/gift. |
-| **Audio** | Procedural Web Audio API | Synthesizer murni di `packages/game-kit/src/synth-audio.ts` — tanpa file MP3/WAV eksternal, dengan *voice polyphony cap*, cooldown per profil, dan *autoplay unlock*. |
-| **Identitas Pemain** | `AvatarCache` (Tier-1 Procedural) | Hashing deterministik FNV-1a → hue unik, monogram 2 huruf kontras tinggi (`#F8FAFC`), bounded LRU cache, tanpa hotlink avatar eksternal (`docs/ASSET_POLICY.md`). |
-| **Networking & Resilience** | `packages/sdk-wearetik` | Kompatibel format ganda (**native `weareTik`** `type: "event"` & legacy `event:raw`), bounded LRU+TTL dedupe (`2048` ID / `60s`), like batching (`300ms`), gift streak guard (`repeatEnd: true`), reconnect *exponential backoff*, serta validasi **loopback-only** (`127.0.0.1` / `localhost`). |
-| **Simulasi Fisika** | Pure TypeScript | Deterministik, *zero timers* (`setTimeout`/`setInterval` dilarang di dalam engine), delta ter-clamp (`dtSec <= 0.05s`). |
-| **Pengujian** | Vitest `3.x` | `8` file test, `72/72` test lulus mencakup kontrak aset, SDK/throttler, fisika, state machine, lifecycle OBS, dan soak test `500+` event. |
+| **Language & Modules** | TypeScript `5.7+` (`ES2022` native ESM) | `strict: true`, `noUncheckedIndexedAccess`, `noImplicitReturns`, explicit `.js` relative imports — **zero bundler** (no Webpack/Vite). |
+| **Rendering** | HTML5 Canvas 2D | Native `1920x1080` (16:9) and `?layout=portrait` `1080x1920` (9:16), hard-capped particle/FX pools, zero per-event DOM allocation. |
+| **Audio** | Procedural Web Audio API | Pure synth SFX (`packages/game-kit/src/synth-audio.ts`) with polyphony caps & cooldowns, plus a copyright-free procedural Lo-Fi BGM synth (`packages/game-kit/src/bgm-synth.ts`) with auto-start, gesture unlock, and visibility pause/resume. |
+| **Player Identity** | `AvatarCache` (Tier-1 Procedural) | Deterministic FNV-1a hashing → unique player hue, high-contrast `#F8FAFC` monogram badges, bounded LRU cache, zero external avatar hotlinks (`docs/ASSET_POLICY.md`). |
+| **Networking & Resilience** | `packages/sdk-wearetik` | Dual wire format support (**native `weareTik`** `type: "event"` & legacy `event:raw`), bounded LRU+TTL dedupe (`2048` IDs / `60s`), `300ms` like batching, `repeatEnd: true` gift streak hygiene, exponential backoff reconnect, and **loopback-only** validation (`127.0.0.1` / `localhost`). |
+| **Simulation** | Pure TypeScript | Deterministic physics and state machines, zero timers (`setTimeout`/`setInterval` forbidden inside engines), clamped frame delta (`dtSec <= 0.05s`). |
+| **Testing** | Vitest `3.x` | `9` test files, `80/80` tests passing across asset contracts, SDK/throttler, physics, state machines, BGM lifecycle, OBS visibility hygiene, and 500+ event soak tests. |
 
 ---
 
-## Struktur Direktori Monorepo
+## Repository Structure
 
 ```text
 weareGame/
+├── assets/
+│   └── backgrounds/
+│       └── beyblade-portrait-9x16.jpg  # Optional original 9:16 anime energy-burst backdrop
 ├── docs/
-│   ├── ASSET_POLICY.md              # Kebijakan aset Tier-1 prosedural & Tier-2 CC0
-│   └── DECISIONS.md                 # Log keputusan arsitektur (DEC-001 s.d. DEC-012)
+│   ├── ASSET_POLICY.md                 # Tier-1 procedural & Tier-2 CC0 asset policy
+│   └── DECISIONS.md                    # Architecture decision log (DEC-001 to DEC-013)
 ├── games/
-│   ├── beyblade-arena/              # Game #1 (tag: games-bey-v0.1.0)
+│   ├── beyblade-arena/                 # Game #1 (tag: games-bey-v0.1.0)
 │   │   ├── game.manifest.json
 │   │   ├── public/index.html
 │   │   └── src/
@@ -60,7 +63,7 @@ weareGame/
 │   │       ├── render/{arena-canvas,arena-themes,bey-sprite}.ts
 │   │       ├── index.ts
 │   │       └── main.ts
-│   └── marble-race/                 # Game #2 (tag: games-mrb-v0.1.0)
+│   └── marble-race/                    # Game #2 (tag: games-mrb-v0.1.0)
 │       ├── game.manifest.json
 │       ├── public/index.html
 │       └── src/
@@ -70,10 +73,10 @@ weareGame/
 │           ├── index.ts
 │           └── main.ts
 ├── packages/
-│   ├── game-kit/src/                # Utilitas lintas game (AvatarCache, SynthAudio)
-│   └── sdk-wearetik/src/            # Klien WS, normalizer, throttler, tipe & validator manifest
+│   ├── game-kit/src/                   # Shared AvatarCache, SynthAudio SFX & Lo-Fi BGM synth
+│   └── sdk-wearetik/src/               # WS client, normalizer, throttler & manifest validator
 ├── scripts/
-│   └── replay-mock-ws.mjs           # CLI replay & generator trafik sintetis lokal (zero-dependency)
+│   └── replay-mock-ws.mjs              # Zero-dependency offline replay & soak CLI
 ├── tests/
 │   ├── bey-01-assets.test.ts
 │   ├── bey-02-sdk-throttler.test.ts
@@ -82,9 +85,10 @@ weareGame/
 │   ├── mrb-01-assets.test.ts
 │   ├── mrb-02-course-physics.test.ts
 │   ├── mrb-03-race-state-queue.test.ts
-│   └── mrb-04-soak-replay.test.ts
-├── AI_NOTES.md                      # Status gate & log verifikasi
-├── CLAUDE.md                        # Governance & hard rules repository
+│   ├── mrb-04-soak-replay.test.ts
+│   └── live-ux-upgrade.test.ts
+├── AI_NOTES.md                         # Gate status & verification log
+├── CLAUDE.md                           # Repository governance & hard rules
 ├── package.json
 ├── tsconfig.json
 └── tsconfig.build.json
@@ -92,82 +96,82 @@ weareGame/
 
 ---
 
-## Katalog & Detail Game
+## Game Catalog & Details
 
 ### 1. Beyblade Arena (`games/beyblade-arena`) — `games-bey-v0.1.0`
 
-Pertarungan gasing (*battle royale* 2D) di dalam stadium melingkar dengan efek benturan, percikan api, shockwave dari likes, perubahan tema arena dari gift, dan *Sudden Death* agar setiap ronde selalu berakhir seru.
+A 2D spinning-top battle royale inside a circular stadium featuring collision sparks, stamina drain, like-powered shockwaves, gift-triggered stadium themes, player rosters with live mini spinning Beyblade icons, and *Sudden Death* to ensure decisive rounds.
 
-- **Batas Manifest:** `maxActiveEntities: 16`, `maxQueueSize: 100`, `likeBatchWindowMs: 300`, `targetFps: 60`, `1920x1080` (`browser-source`).
-- **Fase Ronde:**
-  1. `idle` — Mengisi arena dari antrean hingga maksimal `16` pemain.
-  2. `battle` — Pertarungan aktif di dalam stadium dengan fisika tabrakan & stamina.
-  3. `sudden_death` (mulai detik ke-`35`) — Radius efektif arena menyempit untuk memaksa duel penentuan.
-  4. `victory` (`2.5s`) — Menampilkan pemenang, mencatat `winStreak`, dan opsional *carry-over champion* ke ronde berikutnya.
-- **Tema Arena (5 `ARENA_THEME_IDS`):** `Classic Arena` (`default`), `Glacier Bowl` (`ice`), `Magma Core` (`lava`), `Void Orbit` (`gravity`), `Volt Tempest` (`storm`).
+- **Manifest Limits:** `maxActiveEntities: 16`, `maxQueueSize: 100`, `likeBatchWindowMs: 300`, `targetFps: 60`, `1920x1080` (`browser-source`).
+- **Round Phases:**
+  1. `idle` (Lobby) — Displays waiting banner (`< 2` players), counts down `10s` once `>= 2` players join, and starts immediately when `maxActiveEntities` is reached.
+  2. `battle` — Active stadium combat with collision physics, stamina drain, and in-arena nickname pills.
+  3. `sudden_death` (at `35s`) — Effective arena radius shrinks to force a decisive showdown.
+  4. `victory` (`2.5s`) — Displays winner banner, increments `winStreak`, optionally carries over the champion, then returns to Lobby.
+- **Stadium Themes (5 `ARENA_THEME_IDS`):** `Classic Arena` (`default`), `Glacier Bowl` (`ice`), `Magma Core` (`lava`), `Void Orbit` (`gravity`), `Volt Tempest` (`storm`).
 - **FX Pools (`DEC-007`):** `maxSparks: 160`, `maxShockwaveRings: 8`.
-- **Interaksi TikTok Live:**
-  - **Comment / Chat (`spawn_player`):** Bergabung ke arena (atau masuk antrean jika penuh `16/16`).
-  - **Like (`arena_like_batch`):** Mengakumulasi like per jendela `300ms` dan memicu gelombang *shockwave* di arena.
-  - **Gift (`arena_gift`, `repeatEnd: true`):** Mengganti tema arena & efek khusus sementara (dibatasi `giftEffectMaxDurationMs: 30000`).
-- **Query Params:**
+- **Live Interactions:**
+  - **Comment / Chat (`spawn_player`):** Joins the arena (or enters the bounded FIFO queue if full).
+  - **Like (`arena_like_batch`):** Batches likes over `300ms` windows to trigger arena shockwaves.
+  - **Gift (`arena_gift`, `repeatEnd: true`):** Switches stadium theme & physics (capped at `giftEffectMaxDurationMs: 30000`).
+- **Query Parameters:**
   - `?ws=ws://127.0.0.1:8080/ws` (strict loopback-only)
-  - `?max=8` (atur maksimal pemain `2..16`, langsung mulai jika penuh sebelum 10s)
-  - `?lobby=10` (durasi countdown lobby `0..60` detik setelah ≥ 2 pemain)
-  - `?layout=portrait` (mode vertikal `1080x1920` untuk TikTok LIVE Studio 9:16)
-  - `?bgm=0` (matikan backsound Lo-Fi saja, SFX tetap aktif)
-  - `?mute=1` (nonaktifkan BGM + SFX)
-  - `?bg=solid` (latar solid untuk testing di luar overlay transparan)
-- **Debug Hook Lokal:** `window.__BEYBLADE_ARENA__` (`getSnapshot()`, `getPoolStats()`, `getConnectionStatus()`, `dispose()`).
+  - `?max=8` (configure max active players `2..16`; instant start when full)
+  - `?lobby=10` (lobby countdown duration `0..60s` once `>= 2` players join)
+  - `?layout=portrait` (vertical `1080x1920` layout leaving `y: 1640..1920` clear for TikTok overlays)
+  - `?bgm=0` (disable Lo-Fi BGM only; keep SFX active)
+  - `?mute=1` (mute BGM and SFX)
+  - `?bg=solid` (solid background for non-overlay testing)
+- **Local Debug Hook:** `window.__BEYBLADE_ARENA__` (`getSnapshot()`, `getPoolStats()`, `getConnectionStatus()`, `dispose()`).
 
 ---
 
 ### 2. Marble Race (`games/marble-race`) — `games-mrb-v0.1.0`
 
-Balapan kelereng vertikal prosedural ber-seed dengan rintangan Plinko, ramp miring, baling-baling berputar, bumper pantul kuat, funnel sempit, dan speed pad. Dirancang dengan layout **3 zona `1920x1080`** yang rapi untuk stream 16:9:
+A seeded procedural vertical marble race featuring Plinko peg grids, angled ramps, rotating spinner bars, high-restitution bumpers, funnel choke points, and directional speed pads. In 16:9 mode it uses a **3-zone `1920x1080` layout**:
 
-- **Left HUD (`x: 0..480`):** Judul, `ROUND #N`, badge fase + countdown timer, `TRACK THEME`, **`LIVE TOP 5`** (monogram, nama, progres `%` / waktu finis, `★winStreak`), **`ACTIVE MARBLES` (`x/24`)**, **`QUEUE` (`x/128`)**, dan kartu **`REIGNING CHAMPION`**.
-- **Center Track (`x: 480..1440`):** Lintasan vertikal `960x4600` dengan **damped follow-camera** (ter-clamp `[0, course.height - 1080]`), gerbang start kuning, checkerboard finis rata dinding, efek partikel, overlay countdown `3–2–1`, kartu `PODIUM` Top-3, dan pill status WebSocket.
-- **Right HUD (`x: 1440..1920`):** **`TURBO METER (LIKES)`**, **Vertical Progress Minimap** (`START → FINISH` menampilkan semua titik marble live), panel **`ACTIVE FX`** dengan sisa detik, dan **`GIFT ACTIONS`** legend.
+- **Left HUD (`x: 0..480`):** Title, `ROUND #N`, phase badge + timer, `TRACK THEME`, **`LIVE TOP 5`** (mini marble icons, name, progress `%` / finish time, `★winStreak`), **`ACTIVE MARBLES` (`x/max`)**, **`QUEUE` (`x/128`)**, and **`REIGNING CHAMPION`**.
+- **Center Track (`x: 480..1440`):** Vertical track (`960x4600`) with a **damped follow-camera** (clamped `[0, course.height - 1080]`), start gate, flush checkered finish line, pooled particles, countdown overlay, Top-3 `PODIUM` card, and WebSocket status pill.
+- **Right HUD (`x: 1440..1920`):** **`TURBO METER (LIKES)`**, **Vertical Progress Minimap** (`START → FINISH`), **`ACTIVE FX`** panel with remaining timers, and **`GIFT ACTIONS`** legend.
 
-- **Batas Manifest:** `maxActiveEntities: 24`, `maxQueuedPlayers: 128`, `likeBatchWindowMs: 300`, `targetFps: 60`, `1920x1080` (`browser-source`).
-- **Fase Ronde (`DEC-011`):**
-  1. `lobby` (`6s` setelah ≥ 2 pemain; dipercepat ke `1s` jika penuh `24/24`) — Menarik antrean ke 24 slot start non-overlapping.
-  2. `countdown` (`3s`) — Gerbang start tertutup, countdown `3–2–1`.
-  3. `racing` (DNF hard cap `55s`) — Fisika 2D sub-stepped (`substeps: 4`), anti-stuck hop/nudge (`< 12px` selama `1.5s`), ranking real-time.
-  4. `photo_finish` (`2.5s`) — Memberi jendela dramatis setelah juara 1 melewati garis finis.
-  5. `podium` (`4s`) — Selebrasi Top-3 dengan confetti kipas, update `winStreak`, rotasi `courseSeed`, lalu kembali ke `lobby`.
-- **Lintasan & Fisika 5 Tema (`DEC-010`):**
-  - `default` (**Neon Circuit**): gravitasi & pantulan seimbang.
-  - `ice` (**Glacier Chute**): friksi dinding & drag rendah, seluncur cepat.
-  - `lava` (**Magma Foundry**): restitusi bumper & peg tinggi.
-  - `gravity` (**Zero-G Void**): gravitasi rendah (`395 px/s²`), pantulan melambung.
-  - `storm` (**Thunder Spire**): hembusan angin lateral sinusoidal periodik.
+- **Manifest Limits:** `maxActiveEntities: 24`, `maxQueuedPlayers: 128`, `likeBatchWindowMs: 300`, `targetFps: 60`, `1920x1080` (`browser-source`).
+- **Round Phases (`DEC-011`, `DEC-013`):**
+  1. `lobby` (`10s` once `>= 2` players join; **instant start** when hitting `maxActiveEntities`) — Fills up to 24 non-overlapping start slots.
+  2. `countdown` (`3s`) — Start gate closed with `3–2–1` overlay.
+  3. `racing` (`55s` DNF hard cap) — Sub-stepped 2D circle physics (`substeps: 4`), anti-stuck hop/nudge recovery (`< 12px` over `1.5s`), real-time rankings.
+  4. `photo_finish` (`2.5s`) — Short window after 1st place crosses to resolve close 2nd/3rd finishes.
+  5. `podium` (`4s`) — Top-3 celebration with golden-ratio fan confetti, `winStreak` update, `courseSeed` rotation, then back to `lobby`.
+- **Track Themes & Physics (`DEC-010`):**
+  - `default` (**Neon Circuit**): balanced gravity and bounce.
+  - `ice` (**Glacier Chute**): low wall friction and air drag.
+  - `lava` (**Magma Foundry**): high bumper and peg restitution.
+  - `gravity` (**Zero-G Void**): low gravity (`395 px/s²`) for floaty arcs.
+  - `storm` (**Thunder Spire**): oscillating lateral wind gusts.
 - **FX Pools (`DEC-012`):** `maxSparks: 160`, `maxTrails: 192`, `maxConfetti: 120`, `maxShockwaveRings: 8`.
-- **Interaksi TikTok Live:**
-  - **Comment / Chat (`spawn_player`):** Bergabung ke lobby atau antrean FIFO `128` (dedupe `uniqueId` case-insensitive).
-  - **Like (`arena_like_batch`):** Mengisi `TURBO METER` (`+2/like`) dan mendorong laju marble; mencapai `100%` memicu **`TURBO SURGE` (`3s`)**.
-  - **Gift (`arena_gift`, `repeatEnd: true`, durasi maksimal `30s`):**
-    - **Tier 1 (`1–9` coins):** *Giant/Heavy Marble* (`mass: 2.2`, `radius: 22`, `12s`) + *Speed Surge* (`+260 px/s`), atau *VIP priority enqueue* bila belum masuk lintasan.
-    - **Tier 2 (`10–99` coins):** *Shockwave Scatter* di pusat kerumunan + *Spinner 2x Overdrive* (`10s`).
-    - **Tier 3 (`100+` coins):** *Theme Shift* (keyword `ice`/`lava`/`gravity`/`storm` atau rotasi tema berikutnya) + *Zero-G Chaos* (`gravityMultiplier: 0.72`, `12s`) + buff VIP/Giant pengirim.
-- **Query Params:**
+- **Live Interactions:**
+  - **Comment / Chat (`spawn_player`):** Joins the lobby or bounded `128`-player FIFO queue (case-insensitive `uniqueId` dedupe).
+  - **Like (`arena_like_batch`):** Charges `TURBO METER` (`+2/like`) and boosts racing marbles; reaching `100%` triggers a **`3s` Turbo Surge**.
+  - **Gift (`arena_gift`, `repeatEnd: true`, capped `<= 30s`):**
+    - **Tier 1 (`1–9` coins):** *Giant/Heavy Marble* (`mass: 2.2`, `radius: 22`, `12s`) + *Speed Surge* (`+260 px/s`), or VIP priority enqueue if not yet racing.
+    - **Tier 2 (`10–99` coins):** *Shockwave Scatter* at pack centroid + *Spinner 2x Overdrive* (`10s`).
+    - **Tier 3 (`100+` coins):** *Theme Shift* (keyword match `ice`/`lava`/`gravity`/`storm` or next theme cycle) + *Zero-G Chaos* (`gravityMultiplier: 0.72`, `12s`) + sender VIP/Giant buff.
+- **Query Parameters:**
   - `?ws=ws://127.0.0.1:8080/ws` (strict loopback-only)
-  - `?max=12` (atur maksimal pemain `2..24`, langsung mulai jika penuh sebelum 10s)
-  - `?lobby=10` (durasi countdown lobby `0.5..60` detik setelah ≥ 2 pemain)
-  - `?layout=portrait` (mode vertikal `1080x1920` untuk TikTok LIVE Studio 9:16)
-  - `?bgm=0` (matikan backsound Lo-Fi saja, SFX tetap aktif)
-  - `?mute=1` (nonaktifkan BGM + SFX)
-  - `?bg=transparent` (transparan untuk overlay di atas video/kamera)
-- **Debug Hook Lokal:** `window.__weareMarble` (`getSnapshot()`, `setTheme()`, `injectEvent()`, `setMuted()`, `getPoolStats()`, `getConnectionStatus()`, `dispose()`).
+  - `?max=12` (configure max active racers `2..24`; instant start when full)
+  - `?lobby=10` (lobby countdown duration `0.5..60s` once `>= 2` players join)
+  - `?layout=portrait` (vertical `1080x1920` layout leaving `y: 1640..1920` clear for TikTok overlays)
+  - `?bgm=0` (disable Lo-Fi BGM only; keep SFX active)
+  - `?mute=1` (mute BGM and SFX)
+  - `?bg=transparent` (transparent backdrop for overlays)
+- **Local Debug Hook:** `window.__weareMarble` (`getSnapshot()`, `setTheme()`, `injectEvent()`, `setMuted()`, `getPoolStats()`, `getConnectionStatus()`, `dispose()`).
 
 ---
 
-## Cara Menjalankan Semua Game (Quick Start)
+## Quick Start
 
-### Prasyarat
-- **Node.js `20+`** dan **npm**
-- *(Catatan Windows PowerShell)* Bila muncul error *running scripts is disabled* pada `npm.ps1`, gunakan **`npm.cmd`** sebagai pengganti `npm`.
+### Prerequisites
+- **Node.js `20+`** and **npm**
+- *(Windows PowerShell note)* If `npm.ps1` is blocked by execution policy, use **`npm.cmd`** instead of `npm`.
 
 ### 1. Install Dependencies & Build
 
@@ -176,92 +180,91 @@ npm ci
 npm run build
 ```
 
-*(Windows PowerShell: `npm.cmd ci` lalu `npm.cmd run build`)*
+This compiles TypeScript into `dist/`, which each game's `public/index.html` imports directly as native ES modules.
 
-Perintah `npm run build` mengompilasi TypeScript ke folder `dist/` yang diimpor langsung oleh `public/index.html` masing-masing game.
+### 2. Start a Local Static HTTP Server
 
-### 2. Jalankan Server HTTP Statis Lokal
+From the repository root (`weareGame/`), serve static files on port `4173`:
 
-Dari root repository (`weareGame/`), pilih salah satu opsi di bawah untuk menyajikan file pada port `4173`:
-
-**Opsi A — Python (cepat & bawaan):**
+**Option A — Python (recommended; preserves query parameters cleanly):**
 ```bash
 python -m http.server 4173 --bind 127.0.0.1
 ```
 
-**Opsi B — Node `npx serve`:**
+**Option B — Node `npx serve`:**
 ```bash
 npx serve -l tcp://127.0.0.1:4173 .
 ```
+*(Note: When using `npx serve`, omit `index.html` before query parameters — e.g. `/games/beyblade-arena/public/?ws=...` — because `serve` may strip query strings when redirecting `index.html`.)*
 
-**Opsi C — Node satu baris (zero-dependency):**
-```powershell
-node -e "import('node:http').then(h=>import('node:fs').then(f=>import('node:path').then(p=>{const m={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css'};h.createServer((q,r)=>{const u=p.join(process.cwd(),(q.url||'/').split('?')[0]);if(!f.existsSync(u)||f.statSync(u).isDirectory()){r.writeHead(404);return r.end('Not found');}r.writeHead(200,{'Content-Type':m[p.extname(u)]||'application/octet-stream','Cache-Control':'no-store'});f.createReadStream(u).pipe(r);}).listen(4173,'127.0.0.1',()=>console.log('Serving http://127.0.0.1:4173'));})))"
-```
+### 3. Open the Games
 
-### 3. Buka URL Game di Browser
-
-| Game | URL Lokal |
+| Game | Local URL (16:9 Landscape) |
 | --- | --- |
 | **Beyblade Arena** | `http://127.0.0.1:4173/games/beyblade-arena/public/index.html` |
 | **Marble Race** | `http://127.0.0.1:4173/games/marble-race/public/index.html` |
 
-Contoh dengan parameter opsional:
+Example URLs for TikTok LIVE Studio Portrait (9:16) connected to `weareTik` on port `3100`:
 ```text
-http://127.0.0.1:4173/games/marble-race/public/index.html?ws=ws://127.0.0.1:8080/ws&mute=1
-http://127.0.0.1:4173/games/beyblade-arena/public/index.html?ws=ws://127.0.0.1:8080/ws&bg=solid
+http://127.0.0.1:4173/games/beyblade-arena/public/index.html?ws=ws://127.0.0.1:3100/ws&layout=portrait&max=8
+http://127.0.0.1:4173/games/marble-race/public/index.html?ws=ws://127.0.0.1:3100/ws&layout=portrait&max=12
 ```
 
-### 4. Koneksi Live & Simulasi Trafik (`scripts/replay-mock-ws.mjs`)
+### 4. Live Connection & Offline Replay (`scripts/replay-mock-ws.mjs`)
 
-- **Live Stream:** Jalankan daemon **`weareTik`** lokal yang mengekspos WebSocket di `ws://127.0.0.1:8080/ws`. Kedua game otomatis terhubung dan melakukan reconnect bila terputus.
-- **Simulasi / Replay Tanpa Live:**
+- **Live Stream:** Run your local **`weareTik`** daemon (default `ws://127.0.0.1:8080/ws`, or pass `?ws=ws://127.0.0.1:<PORT>/ws`). Games automatically connect and reconnect with exponential backoff.
+- **Offline Simulation / Stress Test:**
 
 ```bash
-# Dry-run: cek jumlah frame sintetis tanpa mengirim ke jaringan
+# Dry-run: inspect synthetic frame count without sending network traffic
 node scripts/replay-mock-ws.mjs --dry-run --burst-likes 150 --like-step 30 --gift-combo
 
-# Kirim replay sintetis ke endpoint WebSocket / API simulate lokal
+# Send simulated traffic via weareTik HTTP /api/simulate
+node scripts/replay-mock-ws.mjs --simulate-url http://127.0.0.1:3100/api/simulate --burst-likes 80 --like-step 20 --gift-combo --repeat 2 --pace-ms 120
+
+# Or target a local WebSocket endpoint directly
 node scripts/replay-mock-ws.mjs --ws ws://127.0.0.1:8080/ws --burst-likes 120 --gift-combo --repeat 2 --pace-ms 80
 ```
 
-Daftar flag `scripts/replay-mock-ws.mjs`:
-- `--ws <url>` — Target WebSocket loopback (default: `ws://127.0.0.1:8080/ws`)
-- `--simulate-url <url>` — Opsional target HTTP loopback (mis. `POST /api/simulate`)
-- `--fixture <path>` — File JSONL event kustom
-- `--pace-ms <ms>` — Jeda antar event (default: `50`)
-- `--repeat <n>` — Jumlah pengulangan replay (default: `1`)
-- `--burst-likes <n>` — Total like sintetis yang dikirim
-- `--like-step <n>` — Jumlah like per event (default: `1`)
-- `--gift-combo` — Mengirim streak gift (`repeatEnd: false` lalu `true`)
-- `--dry-run` — Cetak ringkasan JSON frame ke stdout tanpa koneksi jaringan
+CLI flags for `scripts/replay-mock-ws.mjs`:
+- `--ws <url>` — Loopback WebSocket target (default: `ws://127.0.0.1:8080/ws`)
+- `--simulate-url <url>` — Optional loopback HTTP target (e.g. `POST /api/simulate`)
+- `--fixture <path>` — Custom JSONL event fixture
+- `--pace-ms <ms>` — Delay between events (default: `50`)
+- `--repeat <n>` — Number of replay loops (default: `1`)
+- `--burst-likes <n>` — Total synthetic likes to emit
+- `--like-step <n>` — Likes per emitted event (default: `1`)
+- `--gift-combo` — Emits gift streak frames (`repeatEnd: false` then `true`)
+- `--dry-run` — Print JSON summary without connecting to the network
 
 ---
 
-## Setup OBS Studio & TikTok LIVE Studio
+## OBS Studio & TikTok LIVE Studio Setup
 
-1. Tambahkan sumber baru → **Browser / Browser Source**.
-2. Isi **URL** ke game yang diinginkan (mis. `http://127.0.0.1:4173/games/marble-race/public/index.html`).
-3. Atur **Width: `1920`**, **Height: `1080`**, dan **FPS: `60`**.
-4. Centang **Shutdown source when not visible** — kedua game sudah mendukung teardown/reconnect bersih lewat `visibilitychange`, `pagehide`, dan `beforeunload` sehingga tidak menimbulkan listener ganda atau lonjakan shockwave (`DEC-007`, `DEC-012`).
-5. Untuk overlay tanpa latar penuh, tambahkan `?bg=transparent` pada URL (untuk `marble-race`) atau default pada `beyblade-arena`.
-6. **Background 9:16 Pribadi (TikTok LIVE Studio):** File background anime energy-burst bebas copyright tersedia di `assets/backgrounds/beyblade-portrait-9x16.jpg` — tambahkan sebagai layer **Image** paling bawah di TikTok LIVE Studio di belakang source game `?layout=portrait`.
+1. Add a new source → **Browser / Browser Source** (or **Link** in TikTok LIVE Studio).
+2. Paste your game URL (with `?ws=...` if `weareTik` uses a non-default port).
+3. Set custom resolution:
+   - **16:9 Landscape:** Width `1920`, Height `1080`, FPS `60`
+   - **9:16 Portrait (`?layout=portrait`):** Width `1080`, Height `1920`, FPS `60`
+4. Enable **Shutdown source when not visible** (or turn off **Always keep active** in TikTok LIVE Studio) — both games handle `visibilitychange`, `pagehide`, and `beforeunload` teardown cleanly without duplicate listeners or doubled shockwaves (`DEC-007`, `DEC-012`).
+5. **Audio:** Built-in Lo-Fi BGM auto-starts at `0.42` master volume. Append `&bgm=0` to mute BGM only (keeping SFX), or `&mute=1` to mute everything.
+6. **Optional 9:16 Backdrop:** Add `assets/backgrounds/beyblade-portrait-9x16.jpg` as the bottom-most **Image** layer behind the portrait game source.
 
 ---
 
-## Pengembangan, Verifikasi & Governance
+## Development, Verification & Governance
 
-### Perintah Verifikasi Lengkap
+### Verification Commands
 
 ```bash
 npm run typecheck   # tsc --noEmit
 npm run lint        # tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch
 npm run build       # tsc -p tsconfig.build.json -> dist/
-npm test            # vitest run (8 test files, 72/72 tests)
+npm test            # vitest run (9 test files, 80/80 tests)
 ```
 
-### Aturan Governance (`CLAUDE.md`)
-1. **Assets First:** Semua game baru wajib memiliki `game.manifest.json` valid dan aset prosedural/CC0 sebelum logika gameplay digabung ke `main`.
-2. **Strict Scope Lock:** Hanya ubah file yang menjadi milik issue aktif; hindari memodifikasi `weareTik` daemon atau shared package tanpa kebutuhan eksplisit.
-3. **Local & Zero-Cost:** Semua endpoint default mengarah ke loopback `127.0.0.1`, tanpa CDN eksternal dan tanpa dependensi berbayar.
-4. **Branch & PR Flow:** Selalu mulai dari `main` terbaru → buat branch `feature/<slug>` → jalankan verifikasi lengkap → buka PR ke `main`.
+### Governance Rules (`CLAUDE.md`)
+1. **Assets First:** Every new game must ship a validated `game.manifest.json` and procedural/CC0 assets before merging full gameplay.
+2. **Strict Scope Lock:** Only modify files owned by the active issue; avoid mutating `weareTik` internals or shared packages unnecessarily.
+3. **Local & Zero-Cost:** Default to loopback `127.0.0.1`, zero external CDNs, and zero paid SaaS dependencies.
+4. **Branch & PR Flow:** Branch from an up-to-date `main`, run full verification, and merge via Pull Request.
