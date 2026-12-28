@@ -8,6 +8,7 @@
 - `BEY-02` (SDK Client & Throttler): `Implemented (Merged to main via PR #4)` — Gate 2 (Shared SDK & Throttling)
 - `BEY-03` (Physics, Queue & Arena Themes): `Implemented (Merged to main via PR #6)` — Gate 3 (Core Simulation & State Machine)
 - `BEY-04` (Browser Source HUD & Soak Test): `Implemented (Merged to main via PR #8, tagged games-bey-v0.1.0)` — Gate 4 (Browser Source HUD & Soak Replay)
+- `MRB-01` (Marble Race Assets & Manifest Contract): `Implemented (feature/mrb-01, Issue #11)` — Gate 1 (Assets First)
 
 ## Verification Log
 - `fix/bey-live-polish` (Live Browser Source verification & polish):
@@ -44,3 +45,9 @@
   - `npm run build`: PASS (`tsc -p tsconfig.build.json`)
   - `npm test`: PASS (`vitest run` — 4 test files, 35/35 tests passed: `bey-01` 13/13 + `bey-02` 10/10 + `bey-03` 7/7 + `bey-04` 5/5)
   - Scope locked to `games/beyblade-arena/public/index.html`, `games/beyblade-arena/src/{main.ts,audio/bey-sfx.ts,render/arena-canvas.ts}`, `scripts/replay-mock-ws.mjs`, `tests/bey-04-soak-replay.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`.
+- `feature/mrb-01` (Issue #11 — `MRB-01`):
+  - `npm.cmd run typecheck`: PASS (`tsc --noEmit`)
+  - `npm.cmd run lint`: PASS (`tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch`)
+  - `npm.cmd run build`: PASS (`tsc -p tsconfig.build.json`)
+  - `npm.cmd test`: PASS (`vitest run` — 5 test files, 45/45 tests passed: `bey-01` 13/13 + `bey-02` 11/11 + `bey-03` 7/7 + `bey-04` 5/5 + `mrb-01` 9/9)
+  - Scope locked to `games/marble-race/game.manifest.json`, `games/marble-race/src/render/{course-themes,marble-sprite}.ts`, `games/marble-race/src/audio/marble-sfx.ts`, `tests/mrb-01-assets.test.ts`, `AI_NOTES.md`, and `docs/DECISIONS.md`; zero external URLs; Tier-1 procedural compliant.
