@@ -123,6 +123,8 @@ export interface RaceSnapshot {
   readonly spinners: readonly SpinnerBar[];
   readonly course: CourseLayout;
   readonly gateOpen: boolean;
+  readonly maxActiveEntities: number;
+  readonly minPlayersToStart: number;
 }
 
 export interface RaceStepOutput {
@@ -150,8 +152,8 @@ interface MarbleMeta {
 
 const DEFAULT_MAX_ACTIVE = 24;
 const DEFAULT_MAX_QUEUE = 128;
-const DEFAULT_LOBBY_WAIT_SEC = 6.0;
-const DEFAULT_LOBBY_FULL_WAIT_SEC = 1.0;
+const DEFAULT_LOBBY_WAIT_SEC = 10.0;
+const DEFAULT_LOBBY_FULL_WAIT_SEC = 0;
 const DEFAULT_COUNTDOWN_SEC = 3.0;
 const DEFAULT_PHOTO_FINISH_SEC = 2.5;
 const DEFAULT_PODIUM_HOLD_SEC = 4.0;
@@ -214,7 +216,7 @@ export function createMarbleRaceState(
   const maxQueueSize = Math.max(1, Math.floor(options.maxQueueSize ?? DEFAULT_MAX_QUEUE));
   const lobbyWaitSec = Math.max(0.1, options.lobbyWaitSec ?? DEFAULT_LOBBY_WAIT_SEC);
   const lobbyFullCountdownSec = Math.max(
-    0.1,
+    0,
     Math.min(lobbyWaitSec, options.lobbyFullCountdownSec ?? DEFAULT_LOBBY_FULL_WAIT_SEC)
   );
   const countdownSec = Math.max(0.5, options.countdownSec ?? DEFAULT_COUNTDOWN_SEC);
@@ -878,6 +880,8 @@ export function createMarbleRaceState(
       spinners,
       course,
       gateOpen: phase === 'racing' || phase === 'photo_finish',
+      maxActiveEntities,
+      minPlayersToStart: 2,
     };
   }
 

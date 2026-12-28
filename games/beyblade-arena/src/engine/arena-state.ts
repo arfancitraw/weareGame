@@ -32,6 +32,10 @@ export interface ArenaHudSnapshot {
   readonly aliveCount: number;
   readonly queueLength: number;
   readonly droppedQueueCount: number;
+  readonly lobbyRemainingSec: number;
+  readonly lobbyActive: boolean;
+  readonly maxActiveEntities: number;
+  readonly minPlayersToStart: number;
   readonly champion: ArenaChampion | null;
   readonly winner: ArenaChampion | null;
   readonly isDraw: boolean;
@@ -51,6 +55,8 @@ export interface ArenaStepOutput {
 export interface ArenaStateOptions {
   readonly maxActiveEntities?: number;
   readonly maxQueueSize?: number;
+  readonly lobbyWaitSec?: number;
+  readonly minPlayersToStart?: number;
   readonly suddenDeathAtSec?: number;
   readonly victoryHoldSec?: number;
   readonly carryOverChampion?: boolean;
@@ -84,6 +90,11 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
     Math.floor(options.maxActiveEntities ?? DEFAULT_MAX_ACTIVE_ENTITIES)
   );
   const maxQueueSize = Math.max(1, Math.floor(options.maxQueueSize ?? DEFAULT_MAX_QUEUE_SIZE));
+  const lobbyWaitSec = Math.max(0, Number.isFinite(options.lobbyWaitSec) ? options.lobbyWaitSec! : 0);
+  const minPlayersToStart = Math.max(
+    2,
+    Math.min(maxActiveEntities, Math.floor(options.minPlayersToStart ?? 2))
+  );
   const suddenDeathAtSec = Math.max(1, options.suddenDeathAtSec ?? DEFAULT_SUDDEN_DEATH_AT_SEC);
   const victoryHoldSec = Math.max(0.1, options.victoryHoldSec ?? DEFAULT_VICTORY_HOLD_SEC);
   const carryOverChampion = options.carryOverChampion ?? true;
@@ -108,6 +119,8 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
   let roundNumber = 0;
   let roundElapsedSec = 0;
   let victoryTimerSec = 0;
+  let lobbyRemainingSec = lobbyWaitSec;
+  let lobbyActive = false;
   let effectiveArenaRadius = physicsConfig.arenaRadius;
   let champion: ArenaChampion | null = null;
   let lastWinner: ArenaChampion | null = null;
@@ -188,9 +201,11 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
 
   function startBattleRound(): void {
     fillActiveFromQueue();
-    if (entities.length < 2) {
+    if (entities.length < minPlayersToStart) {
       phase = 'idle';
       roundElapsedSec = 0;
+      lobbyRemainingSec = lobbyWaitSec;
+      lobbyActive = false;
       effectiveArenaRadius = physicsConfig.arenaRadius;
       return;
     }
@@ -199,6 +214,8 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
     roundNumber += 1;
     roundElapsedSec = 0;
     victoryTimerSec = 0;
+    lobbyRemainingSec = lobbyWaitSec;
+    lobbyActive = false;
     lastWinner = null;
     isDraw = false;
     effectiveArenaRadius = physicsConfig.arenaRadius;
@@ -219,6 +236,10 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
       aliveCount,
       queueLength: queue.size(),
       droppedQueueCount: queue.getDroppedCount(),
+      lobbyRemainingSec,
+      lobbyActive,
+      maxActiveEntities,
+      minPlayersToStart,
       champion: champion ? { ...champion } : null,
       winner: lastWinner ? { ...lastWinner } : null,
       isDraw,
@@ -319,11 +340,25 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
     }
 
     fillActiveFromQueue();
-    if (entities.length >= 2) {
+    if (lobbyWaitSec > 0) {
+      phase = 'idle';
+      roundElapsedSec = 0;
+      effectiveArenaRadius = physicsConfig.arenaRadius;
+      lobbyRemainingSec = lobbyWaitSec;
+      lobbyActive = entities.length >= minPlayersToStart;
+      if (entities.length > 0) {
+        repositionActiveForRound();
+      }
+      if (entities.length >= maxActiveEntities) {
+        startBattleRound();
+      }
+    } else if (entities.length >= minPlayersToStart) {
       startBattleRound();
     } else {
       phase = 'idle';
       roundElapsedSec = 0;
+      lobbyRemainingSec = lobbyWaitSec;
+      lobbyActive = false;
       effectiveArenaRadius = physicsConfig.arenaRadius;
       if (entities.length === 1) {
         repositionActiveForRound();
@@ -351,7 +386,24 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
     const themeProfile = themeController.getPhysicsProfile(nowMs);
 
     if (phase === 'idle') {
-      if (entities.length + queue.size() >= 2) {
+      fillActiveFromQueue();
+      if (lobbyWaitSec > 0) {
+        if (entities.length >= maxActiveEntities) {
+          startBattleRound();
+        } else if (entities.length >= minPlayersToStart) {
+          if (!lobbyActive) {
+            lobbyActive = true;
+            lobbyRemainingSec = lobbyWaitSec;
+          }
+          lobbyRemainingSec = Math.max(0, lobbyRemainingSec - safeDt);
+          if (lobbyRemainingSec <= 0) {
+            startBattleRound();
+          }
+        } else {
+          lobbyActive = false;
+          lobbyRemainingSec = lobbyWaitSec;
+        }
+      } else if (entities.length + queue.size() >= minPlayersToStart) {
         startBattleRound();
       }
     } else if (phase === 'battle' || phase === 'sudden_death') {
@@ -418,6 +470,8 @@ export function createArenaStateMachine(options: ArenaStateOptions = {}): ArenaS
     roundNumber = 0;
     roundElapsedSec = 0;
     victoryTimerSec = 0;
+    lobbyRemainingSec = lobbyWaitSec;
+    lobbyActive = false;
     effectiveArenaRadius = physicsConfig.arenaRadius;
     champion = null;
     lastWinner = null;

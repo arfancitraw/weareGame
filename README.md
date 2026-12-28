@@ -112,7 +112,11 @@ Pertarungan gasing (*battle royale* 2D) di dalam stadium melingkar dengan efek b
   - **Gift (`arena_gift`, `repeatEnd: true`):** Mengganti tema arena & efek khusus sementara (dibatasi `giftEffectMaxDurationMs: 30000`).
 - **Query Params:**
   - `?ws=ws://127.0.0.1:8080/ws` (strict loopback-only)
-  - `?mute=1` (nonaktifkan audio synth)
+  - `?max=8` (atur maksimal pemain `2..16`, langsung mulai jika penuh sebelum 10s)
+  - `?lobby=10` (durasi countdown lobby `0..60` detik setelah ≥ 2 pemain)
+  - `?layout=portrait` (mode vertikal `1080x1920` untuk TikTok LIVE Studio 9:16)
+  - `?bgm=0` (matikan backsound Lo-Fi saja, SFX tetap aktif)
+  - `?mute=1` (nonaktifkan BGM + SFX)
   - `?bg=solid` (latar solid untuk testing di luar overlay transparan)
 - **Debug Hook Lokal:** `window.__BEYBLADE_ARENA__` (`getSnapshot()`, `getPoolStats()`, `getConnectionStatus()`, `dispose()`).
 
@@ -149,7 +153,11 @@ Balapan kelereng vertikal prosedural ber-seed dengan rintangan Plinko, ramp miri
     - **Tier 3 (`100+` coins):** *Theme Shift* (keyword `ice`/`lava`/`gravity`/`storm` atau rotasi tema berikutnya) + *Zero-G Chaos* (`gravityMultiplier: 0.72`, `12s`) + buff VIP/Giant pengirim.
 - **Query Params:**
   - `?ws=ws://127.0.0.1:8080/ws` (strict loopback-only)
-  - `?mute=1` (nonaktifkan audio synth)
+  - `?max=12` (atur maksimal pemain `2..24`, langsung mulai jika penuh sebelum 10s)
+  - `?lobby=10` (durasi countdown lobby `0.5..60` detik setelah ≥ 2 pemain)
+  - `?layout=portrait` (mode vertikal `1080x1920` untuk TikTok LIVE Studio 9:16)
+  - `?bgm=0` (matikan backsound Lo-Fi saja, SFX tetap aktif)
+  - `?mute=1` (nonaktifkan BGM + SFX)
   - `?bg=transparent` (transparan untuk overlay di atas video/kamera)
 - **Debug Hook Lokal:** `window.__weareMarble` (`getSnapshot()`, `setTheme()`, `injectEvent()`, `setMuted()`, `getPoolStats()`, `getConnectionStatus()`, `dispose()`).
 
@@ -237,6 +245,7 @@ Daftar flag `scripts/replay-mock-ws.mjs`:
 3. Atur **Width: `1920`**, **Height: `1080`**, dan **FPS: `60`**.
 4. Centang **Shutdown source when not visible** — kedua game sudah mendukung teardown/reconnect bersih lewat `visibilitychange`, `pagehide`, dan `beforeunload` sehingga tidak menimbulkan listener ganda atau lonjakan shockwave (`DEC-007`, `DEC-012`).
 5. Untuk overlay tanpa latar penuh, tambahkan `?bg=transparent` pada URL (untuk `marble-race`) atau default pada `beyblade-arena`.
+6. **Background 9:16 Pribadi (TikTok LIVE Studio):** File background anime energy-burst bebas copyright tersedia di `assets/backgrounds/beyblade-portrait-9x16.jpg` — tambahkan sebagai layer **Image** paling bawah di TikTok LIVE Studio di belakang source game `?layout=portrait`.
 
 ---
 

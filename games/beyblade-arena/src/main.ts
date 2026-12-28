@@ -1,3 +1,4 @@
+import { createBgmSynth } from '../../../packages/game-kit/src/bgm-synth.js';
 import type { AudioContextLike } from '../../../packages/game-kit/src/synth-audio.js';
 import { createWeareTikClient, type WeareTikClient } from '../../../packages/sdk-wearetik/src/client.js';
 import {
@@ -36,6 +37,10 @@ export function resolveLocalWsUrl(search: string, defaultUrl: string = DEFAULT_W
 export interface BeybladeArenaBootstrapOptions {
   readonly wsUrl?: string;
   readonly muted?: boolean;
+  readonly bgmEnabled?: boolean;
+  readonly maxPlayers?: number;
+  readonly lobbyWaitSec?: number;
+  readonly layout?: 'landscape' | 'portrait';
   readonly solidBackground?: boolean;
   readonly ctx?: CanvasRenderingContext2D | null;
   readonly canvas?: HTMLCanvasElement | null;
@@ -86,6 +91,27 @@ export function bootstrapBeybladeArena(
       ? options.wsUrl
       : resolveLocalWsUrl(search, DEFAULT_WS_URL);
   const muted = options.muted ?? queryParams.get('mute') === '1';
+  const bgmEnabled = options.bgmEnabled ?? queryParams.get('bgm') !== '0';
+  const layout: 'landscape' | 'portrait' =
+    options.layout ?? (queryParams.get('layout') === 'portrait' ? 'portrait' : 'landscape');
+  const parsedMax = Number(queryParams.get('max'));
+  const maxActiveEntities = Math.max(
+    2,
+    Math.min(
+      16,
+      Math.floor(
+        options.maxPlayers ?? (Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 16)
+      )
+    )
+  );
+  const parsedLobby = queryParams.has('lobby') ? Number(queryParams.get('lobby')) : NaN;
+  const lobbyWaitSec = Math.max(
+    0,
+    Math.min(
+      60,
+      options.lobbyWaitSec ?? (Number.isFinite(parsedLobby) ? parsedLobby : 10)
+    )
+  );
   const solidBackground = options.solidBackground ?? queryParams.get('bg') === 'solid';
 
   const ctx: CanvasRenderingContext2D | null =
@@ -101,9 +127,18 @@ export function bootstrapBeybladeArena(
     nowMs: options.nowMs,
   });
 
+  const bgm = createBgmSynth({
+    audioContext: options.audioContext,
+    initialMuted: muted,
+    enabled: bgmEnabled,
+    initialVolume: 0.18,
+  });
+
   const arena = createArenaStateMachine({
-    maxActiveEntities: 16,
+    maxActiveEntities,
     maxQueueSize: 100,
+    lobbyWaitSec,
+    minPlayersToStart: 2,
     rng: options.rng,
     nowMs: options.nowMs,
   });
@@ -112,7 +147,8 @@ export function bootstrapBeybladeArena(
     maxSparks: 160,
     maxShockwaveRings: 8,
     solidBackground,
-    maxActiveEntities: 16,
+    layout,
+    maxActiveEntities,
     maxQueueSize: 100,
   });
 
@@ -202,10 +238,14 @@ export function bootstrapBeybladeArena(
     if (hidden) {
       cancelLoop();
       client.close('hidden');
+      bgm.pause();
       eventInbox.length = 0;
     } else {
       subscribeClient();
       client.connect();
+      if (!muted && bgmEnabled) {
+        bgm.start();
+      }
       if (options.autoStartLoop ?? true) {
         startLoop();
       }
@@ -220,6 +260,11 @@ export function bootstrapBeybladeArena(
 
   const handleUnlockGesture = (): void => {
     void sfx.unlock();
+    void bgm.unlock().then(() => {
+      if (!disposed && !hidden && bgmEnabled && !muted) {
+        bgm.start();
+      }
+    });
   };
 
   const handlePageUnload = (): void => {
@@ -241,6 +286,7 @@ export function bootstrapBeybladeArena(
 
     client.dispose();
     sfx.dispose();
+    bgm.dispose();
     renderer.reset();
 
     if (typeof document !== 'undefined') {
