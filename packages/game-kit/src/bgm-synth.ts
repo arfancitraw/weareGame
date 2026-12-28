@@ -33,8 +33,14 @@ const LOFI_CHORDS: readonly (readonly number[])[] = [
 ];
 
 const BASS_NOTES: readonly number[] = [87.31, 82.41, 73.42, 65.41];
+const MELODY_NOTES: readonly (readonly [number, number])[] = [
+  [523.25, 440.0], // C5 -> A4 over Fmaj7
+  [493.88, 392.0], // B4 -> G4 over Em7
+  [440.0, 349.23], // A4 -> F4 over Dm7
+  [392.0, 329.63], // G4 -> E4 over Cmaj7
+];
 const DEFAULT_CHORD_INTERVAL_MS = 2400;
-const DEFAULT_VOLUME = 0.18;
+const DEFAULT_VOLUME = 0.42;
 
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) {
@@ -92,7 +98,7 @@ export function createBgmSynth(options: BgmSynthOptions = {}): BgmSynthControlle
     masterGain.gain.value = muted ? 0 : volume;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(950, ctx.currentTime);
+    filter.frequency.setValueAtTime(1250, ctx.currentTime);
     filter.Q.setValueAtTime(0.7, ctx.currentTime);
     filter.connect(masterGain);
     masterGain.connect(ctx.destination);
@@ -122,8 +128,10 @@ export function createBgmSynth(options: BgmSynthOptions = {}): BgmSynthControlle
       return;
     }
 
-    const chord = LOFI_CHORDS[chordIndex % LOFI_CHORDS.length]!;
-    const bassFreq = BASS_NOTES[chordIndex % BASS_NOTES.length]!;
+    const idx = chordIndex % LOFI_CHORDS.length;
+    const chord = LOFI_CHORDS[idx]!;
+    const bassFreq = BASS_NOTES[idx]!;
+    const melodyPair = MELODY_NOTES[idx]!;
     chordIndex = (chordIndex + 1) % LOFI_CHORDS.length;
 
     const t = ctx.currentTime;
@@ -140,7 +148,7 @@ export function createBgmSynth(options: BgmSynthOptions = {}): BgmSynthControlle
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.085, t + attackSec);
+      gain.gain.linearRampToValueAtTime(0.22, t + attackSec);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + durSec + 0.35);
 
       osc.connect(gain);
@@ -154,6 +162,28 @@ export function createBgmSynth(options: BgmSynthOptions = {}): BgmSynthControlle
       osc.stop(t + durSec + 0.4);
     }
 
+    // Gentle Rhodes/Lo-Fi melody bells offset inside each bar.
+    melodyPair.forEach((mFreq, mIdx) => {
+      const startAt = t + (mIdx === 0 ? 0.6 : 1.2);
+      const bell = ctx.createOscillator();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(mFreq, startAt);
+
+      const bellGain = ctx.createGain();
+      bellGain.gain.setValueAtTime(0.0001, startAt);
+      bellGain.gain.linearRampToValueAtTime(0.16, startAt + 0.04);
+      bellGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.85);
+
+      bell.connect(bellGain);
+      bellGain.connect(lowpass);
+      bell.onended = () => {
+        safeDisconnect(bell);
+        safeDisconnect(bellGain);
+      };
+      bell.start(startAt);
+      bell.stop(startAt + 0.9);
+    });
+
     // Gentle sub-bass root pulse.
     const bassOsc = ctx.createOscillator();
     bassOsc.type = 'sine';
@@ -161,7 +191,7 @@ export function createBgmSynth(options: BgmSynthOptions = {}): BgmSynthControlle
 
     const bassGain = ctx.createGain();
     bassGain.gain.setValueAtTime(0.0001, t);
-    bassGain.gain.linearRampToValueAtTime(0.14, t + 0.08);
+    bassGain.gain.linearRampToValueAtTime(0.32, t + 0.08);
     bassGain.gain.exponentialRampToValueAtTime(0.0001, t + durSec * 0.92);
 
     bassOsc.connect(bassGain);
@@ -196,6 +226,9 @@ export function createBgmSynth(options: BgmSynthOptions = {}): BgmSynthControlle
   function start(): void {
     if (disposed || !enabled || !ctx) {
       return;
+    }
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
     }
     playing = true;
     ensureTimer();
