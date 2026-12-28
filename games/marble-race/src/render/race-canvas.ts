@@ -26,6 +26,7 @@ export interface RaceCanvasRendererOptions {
   readonly maxConfetti?: number;
   readonly maxShockwaveRings?: number;
   readonly solidBackground?: boolean;
+  readonly layout?: 'landscape' | 'portrait';
 }
 
 export interface RaceViewportSize {
@@ -97,6 +98,8 @@ const TRACK_LEFT = 480;
 const TRACK_WIDTH = 960;
 const RIGHT_PANEL_LEFT = TRACK_LEFT + TRACK_WIDTH;
 const PANEL_WIDTH = 480;
+const PORTRAIT_WIDTH = 1080;
+const PORTRAIT_HEIGHT = 1920;
 
 const CONFETTI_COLORS = ['#38BDF8', '#FACC15', '#F97316', '#A855F7', '#4ADE80', '#F8FAFC'] as const;
 
@@ -138,6 +141,7 @@ export function createRaceCanvasRenderer(
   const maxConfetti = Math.max(16, Math.floor(options.maxConfetti ?? 120));
   const maxShockwaveRings = Math.max(2, Math.floor(options.maxShockwaveRings ?? 8));
   const solidBackground = options.solidBackground ?? true;
+  const layout: 'landscape' | 'portrait' = options.layout ?? 'landscape';
 
   const avatarCache = new AvatarCache({ maxEntries: 160, defaultSizePx: 64 });
 
@@ -453,20 +457,26 @@ export function createRaceCanvasRenderer(
       ctx.font = '800 22px system-ui, -apple-system, sans-serif';
       ctx.fillText(`${entry.rank}`, padX + 14, y + 20);
 
-      // Monogram chip
-      ctx.beginPath();
-      ctx.arc(padX + 66, y + 32, 18, 0, Math.PI * 2);
-      ctx.fillStyle = badge.palette.dark;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = badge.palette.primary;
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#F8FAFC';
-      ctx.font = '700 13px system-ui, -apple-system, sans-serif';
-      ctx.fillText(badge.monogram, padX + 66, y + 33);
+      // Mini procedural marble icon matching the player's actual marble.
+      renderMarbleSprite(
+        ctx,
+        {
+          x: padX + 66,
+          y: y + 32,
+          radius: 17,
+          angleRad: 0.4,
+          palette: badge.palette,
+          monogram: badge.monogram,
+          badgeCanvas: badge.badgeCanvas,
+          buffs: {
+            giant: entry.buffs.giant,
+            turbo: entry.buffs.turbo,
+            vip: entry.buffs.vip,
+            finished: entry.finished,
+          },
+        },
+        { themeAccentColor: theme.hudAccent, showShadow: false }
+      );
 
       // Name & status
       ctx.textAlign = 'left';
@@ -506,7 +516,7 @@ export function createRaceCanvasRenderer(
     ctx.fillText('ACTIVE MARBLES', padX + 16, queueY + 18);
     ctx.fillStyle = theme.hudText;
     ctx.font = '800 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${snapshot.marbles.length} / 24`, padX + 16, queueY + 42);
+    ctx.fillText(`${snapshot.marbles.length} / ${snapshot.maxActiveEntities || 24}`, padX + 16, queueY + 42);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = theme.hudMuted;
@@ -878,7 +888,7 @@ export function createRaceCanvasRenderer(
       ctx.restore();
     }
 
-    // Marbles
+    // Marbles + compact nickname labels during lobby/countdown and on leader during racing.
     for (const m of snapshot.marbles) {
       const badge = resolveMarbleVisualBadge(avatarCache, {
         uniqueId: m.uniqueId,
@@ -905,6 +915,17 @@ export function createRaceCanvasRenderer(
         },
         { themeAccentColor: theme.hudAccent }
       );
+
+      if (snapshot.phase === 'lobby' || snapshot.phase === 'countdown' || m.rank === 1) {
+        const tag = truncateLabel(m.displayName, 9);
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = m.rank === 1 ? '#FACC15' : '#F8FAFC';
+        ctx.fillText(tag, m.x, m.y + m.radius + 3);
+        ctx.restore();
+      }
     }
 
     // Pooled Sparks
@@ -932,6 +953,40 @@ export function createRaceCanvasRenderer(
     ctx.restore(); // end world transform
 
     // Center Screen Overlays
+    if (snapshot.phase === 'lobby') {
+      const minP = snapshot.minPlayersToStart || 2;
+      const maxP = snapshot.maxActiveEntities || 24;
+      const hasMin = snapshot.marbles.length >= minP;
+      const title = hasMin
+        ? `RACE STARTS IN ${Math.max(1, Math.ceil(snapshot.phaseRemainingSec))}s`
+        : `WAITING FOR PLAYERS (${snapshot.marbles.length}/${minP})`;
+      const sub = hasMin
+        ? `Racers: ${snapshot.marbles.length}/${maxP} • Comment to JOIN before start!`
+        : `Comment to JOIN (max ${maxP} racers)`;
+
+      const cardW = 660;
+      const cardH = 98;
+      const cardX = TRACK_LEFT + (TRACK_WIDTH - cardW) / 2;
+      const cardY = 890;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(11,18,32,0.9)';
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = hasMin ? '#FACC15' : theme.hudAccent;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = hasMin ? '#FDE047' : '#F8FAFC';
+      ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText(title, cardX + cardW / 2, cardY + 16);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(sub, cardX + cardW / 2, cardY + 58);
+      ctx.restore();
+    }
+
     if (snapshot.phase === 'countdown') {
       const countText = Math.max(1, Math.ceil(snapshot.phaseRemainingSec)).toString();
       ctx.save();
@@ -1014,6 +1069,145 @@ export function createRaceCanvasRenderer(
     ctx.restore(); // end track clip
   }
 
+  function renderPortrait(
+    ctx: CanvasRenderingContext2D,
+    snapshot: RaceSnapshot,
+    connectionStatus: GameConnectionStatus,
+    timeMs: number
+  ): void {
+    const theme = getCourseVisualTheme(snapshot.themeId);
+    const maxP = snapshot.maxActiveEntities || 24;
+
+    if (solidBackground) {
+      ctx.fillStyle = theme.bgTop;
+      ctx.fillRect(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT);
+    }
+
+    // Top compact HUD + Turbo Meter (y: 28..200).
+    ctx.save();
+    ctx.fillStyle = theme.hudPanelBg;
+    ctx.fillRect(28, 28, 1024, 168);
+    ctx.strokeStyle = theme.hudBorder;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, 1024, 168);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = theme.hudAccent;
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`MARBLE RACE  #${snapshot.roundNumber}`, 52, 46);
+
+    ctx.fillStyle = theme.hudText;
+    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText(
+      `${formatPhaseLabel(snapshot.phase)} ${Math.ceil(snapshot.phaseRemainingSec)}s  •  ${theme.badgeLabel}`,
+      52,
+      88
+    );
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = theme.hudText;
+    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`RACERS ${snapshot.marbles.length}/${maxP}  •  Q ${snapshot.queue.size}`, 1028, 52);
+
+    const fillRatio = snapshot.turboSurgeActive ? 1 : clamp(snapshot.turboMeter / 100, 0, 1);
+    const meterX = 52;
+    const meterY = 132;
+    const meterW = 976;
+    const meterH = 38;
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    ctx.fillRect(meterX, meterY, meterW, meterH);
+    ctx.fillStyle = snapshot.turboSurgeActive ? '#38BDF8' : theme.hudAccent;
+    ctx.fillRect(meterX + 2, meterY + 2, (meterW - 4) * fillRatio, meterH - 4);
+    ctx.strokeStyle = theme.hudBorder;
+    ctx.strokeRect(meterX, meterY, meterW, meterH);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = fillRatio >= 0.52 ? '#0B1220' : '#F8FAFC';
+    ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(
+      snapshot.turboSurgeActive ? 'TURBO SURGE ACTIVE!' : `TURBO METER ${Math.round(snapshot.turboMeter)}%`,
+      meterX + meterW / 2,
+      meterY + 10
+    );
+    ctx.restore();
+
+    // Center Vertical Track scaled smoothly to fit x: 60..1020, y: 210..1230.
+    ctx.save();
+    ctx.translate(60, 210);
+    ctx.scale(1, 1020 / LOGICAL_HEIGHT);
+    ctx.translate(-TRACK_LEFT, 0);
+    renderTrack(ctx, snapshot, connectionStatus, timeMs);
+    ctx.restore();
+
+    // Bottom 2-column Player Roster with mini marble icons (y: 1246..1624, safe area y>1640 clear).
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = theme.hudAccent;
+    ctx.font = '800 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('LIVE RACERS & MARBLES', 40, 1246);
+    ctx.restore();
+
+    const colW = 490;
+    const rowH = 50;
+    const gapY = 6;
+    const visible = snapshot.leaderboard.length > 0 ? snapshot.marbles.slice(0, 12) : [];
+    visible.forEach((m, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const rx = 40 + col * (colW + 20);
+      const ry = 1274 + row * (rowH + gapY);
+      const badge = resolveMarbleVisualBadge(avatarCache, {
+        uniqueId: m.uniqueId,
+        displayName: m.displayName,
+      });
+
+      ctx.save();
+      ctx.fillStyle = idx === 0 ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.78)';
+      ctx.fillRect(rx, ry, colW, rowH);
+      ctx.strokeStyle = idx === 0 ? theme.hudAccent : theme.hudBorder;
+      ctx.lineWidth = idx === 0 ? 2 : 1;
+      ctx.strokeRect(rx, ry, colW, rowH);
+
+      renderMarbleSprite(
+        ctx,
+        {
+          x: rx + 34,
+          y: ry + rowH / 2,
+          radius: 15,
+          angleRad: 0.4,
+          palette: badge.palette,
+          monogram: badge.monogram,
+          badgeCanvas: badge.badgeCanvas,
+          buffs: {
+            giant: m.buffs.giant,
+            turbo: m.buffs.turbo,
+            vip: m.buffs.vip,
+            finished: m.finished,
+          },
+        },
+        { themeAccentColor: theme.hudAccent, showShadow: false }
+      );
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = theme.hudText;
+      ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`#${m.rank}  ${truncateLabel(m.displayName, 15)}`, rx + 62, ry + rowH / 2);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = m.finished ? '#4ADE80' : theme.hudMuted;
+      ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+      ctx.fillText(
+        m.finished ? `${(m.finishTimeSec ?? 0).toFixed(2)}s` : `${Math.round(m.progress01 * 100)}%`,
+        rx + colW - 14,
+        ry + rowH / 2
+      );
+      ctx.restore();
+    });
+  }
+
   function render(
     ctx: CanvasRenderingContext2D,
     snapshot: RaceSnapshot,
@@ -1021,10 +1215,12 @@ export function createRaceCanvasRenderer(
     timeMs: number,
     viewport?: RaceViewportSize
   ): void {
-    const viewW = viewport?.width ?? LOGICAL_WIDTH;
-    const viewH = viewport?.height ?? LOGICAL_HEIGHT;
-    const scaleX = viewW / LOGICAL_WIDTH;
-    const scaleY = viewH / LOGICAL_HEIGHT;
+    const logicalW = layout === 'portrait' ? PORTRAIT_WIDTH : LOGICAL_WIDTH;
+    const logicalH = layout === 'portrait' ? PORTRAIT_HEIGHT : LOGICAL_HEIGHT;
+    const viewW = viewport?.width ?? logicalW;
+    const viewH = viewport?.height ?? logicalH;
+    const scaleX = viewW / logicalW;
+    const scaleY = viewH / logicalH;
 
     ctx.save();
     if (typeof ctx.clearRect === 'function') {
@@ -1032,6 +1228,12 @@ export function createRaceCanvasRenderer(
     }
     if (typeof ctx.scale === 'function' && (scaleX !== 1 || scaleY !== 1)) {
       ctx.scale(scaleX, scaleY);
+    }
+
+    if (layout === 'portrait') {
+      renderPortrait(ctx, snapshot, connectionStatus, timeMs);
+      ctx.restore();
+      return;
     }
 
     if (solidBackground) {

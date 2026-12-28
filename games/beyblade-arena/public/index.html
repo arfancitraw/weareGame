@@ -39,6 +39,13 @@
         display: block;
       }
 
+      #arena-canvas.portrait {
+        width: min(100vw, calc(100vh * 9 / 16));
+        height: min(100vh, calc(100vw * 16 / 9));
+        max-width: 1080px;
+        max-height: 1920px;
+      }
+
       #fallback-status {
         position: absolute;
         bottom: 16px;
@@ -60,6 +67,13 @@
       <div id="fallback-status" role="status"></div>
     </main>
     <script type="module">
+      const params = new URLSearchParams(location.search);
+      const canvas = document.getElementById('arena-canvas');
+      if (params.get('layout') === 'portrait' && canvas) {
+        canvas.width = 1080;
+        canvas.height = 1920;
+        canvas.classList.add('portrait');
+      }
       const statusEl = document.getElementById('fallback-status');
       import('../../../dist/games/beyblade-arena/src/main.js').catch(() => {
         if (statusEl) {

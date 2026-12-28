@@ -76,3 +76,7 @@
 - `fix/mrb-live-polish` (Live Browser Source visual polish):
   - Fixed Turbo Meter label contrast (`#F8FAFC` when `fillRatio < 0.52`), clipped finish checkerboard flush to `course.rightWallX`, placed ramp speed pads cleanly above angled ramp surface (`rampY - 46`), and replaced uniform confetti spiral with golden-ratio fan scatter.
   - `npm.cmd run typecheck && npm.cmd run lint && npm.cmd run build && npm.cmd test`: PASS (8 test files, 72/72 tests passed)
+- `feature/live-ux-upgrade` (Shared Lo-Fi BGM, 10s Lobby, Max-Player Instant Start, Roster Icons, Portrait 9:16 Mode & Backdrop):
+  - Added `packages/game-kit/src/bgm-synth.ts` (procedural copyright-free Lo-Fi Web Audio synth, zero timers when paused/disposed).
+  - Upgraded `beyblade-arena` & `marble-race` with `10s` lobby countdown (starting at `>= 2` players, instant start on reaching `maxActiveEntities`), `?max=`, `?lobby=`, `?bgm=0`, `?layout=portrait` (`1080x1920`), mini Beyblade/Marble icons in player rosters, nickname labels, and personal 9:16 anime energy-burst backdrop at `assets/backgrounds/beyblade-portrait-9x16.jpg` (outside `public/`).
+  - `npm.cmd run typecheck && npm.cmd run lint && npm.cmd run build && npm.cmd test`: PASS (9 test files, 80/80 tests passed).
