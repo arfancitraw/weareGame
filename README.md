@@ -1,6 +1,15 @@
-# weareGames — Local-First Interactive TikTok Live Games
+# weareGames
 
-`weareGames` is a local-first monorepo of **browser-based interactive games (`1920x1080` landscape & `1080x1920` portrait @ 60 FPS)** for **TikTok Live**, engineered to run cleanly inside **OBS Studio** and **TikTok LIVE Studio** as a *Browser Source*.
+**Local-first interactive TikTok Live games (`1920x1080` landscape & `1080x1920` portrait @ 60 FPS) for OBS Studio & TikTok LIVE Studio.**
+
+[![version](https://img.shields.io/badge/version-v0.1.0-0ea5e9)](https://github.com/arfancitraw/weareGame/releases)
+[![node](https://img.shields.io/badge/node-%3E%3D20.0.0-44cc11)](https://nodejs.org/)
+[![typescript](https://img.shields.io/badge/typescript-strict-3178c6)](https://www.typescriptlang.org/)
+[![default cost](https://img.shields.io/badge/default%20cost-%240%20%2F%20Rp0-44cc11)](#support-this-project)
+[![default bind](https://img.shields.io/badge/default%20bind-127.0.0.1-0ea5e9)](#quick-start)
+[![Support on Saweria](https://img.shields.io/badge/Support-Saweria-f59e0b?logo=buymeacoffee&logoColor=white)](https://saweria.co/arfancitraw)
+
+`weareGames` is a local-first monorepo of browser-based interactive games engineered to run cleanly inside **OBS Studio** and **TikTok LIVE Studio** as a *Browser Source*.
 
 Everything is built around **zero cost**, **zero runtime dependencies**, and **strict separation from the `weareTik` daemon** (`ws://127.0.0.1:8080/ws`) so 60 FPS canvas loops never stall live event queues (`DEC-001` – `DEC-013`).
 
@@ -268,3 +277,11 @@ npm test            # vitest run (9 test files, 80/80 tests)
 2. **Strict Scope Lock:** Only modify files owned by the active issue; avoid mutating `weareTik` internals or shared packages unnecessarily.
 3. **Local & Zero-Cost:** Default to loopback `127.0.0.1`, zero external CDNs, and zero paid SaaS dependencies.
 4. **Branch & PR Flow:** Branch from an up-to-date `main`, run full verification, and merge via Pull Request.
+
+---
+
+## Support This Project
+
+`weareGames` is free and open-source (\$0 / Rp0 default). If it helps your live streams, overlays, or engineering workflow, you can support ongoing development here (similar to Buy Me a Coffee):
+
+- **Saweria:** https://saweria.co/arfancitraw
